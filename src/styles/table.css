@@ -773,3 +773,7 @@
 }
 :root[data-effects='off'] .seat.is-last .seat__avatar, :root[data-motion='off'] .seat.is-last .seat__avatar { animation: none; }
 @media (prefers-reduced-motion: reduce) { .seat.is-last .seat__avatar { animation: none; } }
+
+/* While the hand is being laid out, cards jump straight to their place instead of sliding there */
+.hand.is-arranging .hand__card { transition: none; }
+.vfx__drag { position: fixed; z-index: 40; border-radius: 50%; pointer-events: none; }

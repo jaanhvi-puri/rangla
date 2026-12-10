@@ -10,7 +10,7 @@ import type { PlayerView } from '../engine/view'
 import type { HostUpdate, MatchInfo } from '../game/host'
 import type { TableLink } from '../game/link'
 import { banner, burst, dimSeat, flyFrom, ghost, land, pulse, shake } from './anim'
-import { cardTrail, colourWash, confetti, drawHit, glowSync, playBurst, shimmer } from './vfx'
+import { cardTrail, colourWash, confetti, dragTrail, drawHit, glowSync, playBurst, shimmer } from './vfx'
 import { motion } from './motion'
 import { buzz, keepAwake } from './native'
 import { reactionHTML } from './reactions'
@@ -60,6 +60,10 @@ interface Drag {
   // Where the pointer wants the card, and where the card actually is · it eases toward the pointer every frame
   targetX: number
   targetY: number
+  // Where the last trail dot fell, and how many have fallen · wilds cycle through the four colours
+  trailX: number
+  trailY: number
+  trailCount: number
   x: number
   y: number
   frame: number
@@ -720,11 +724,14 @@ export class TableScreen implements Screen {
     if (!hand) return
     const cards = [...hand.querySelectorAll<HTMLElement>('.hand__card')]
     hand.querySelector('.hand__break')?.remove()
+    // Cards go straight to their place on the arc · without this, a freshly drawn hand would slide from flat into the curve
+    hand.classList.add('is-arranging')
     const count = cards.length
     const style = getComputedStyle(hand)
     // The content width, less a pixel so rounding never pushes a card onto a new line
     const width = hand.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 1
     if (hand.clientWidth === 0) {
+      hand.classList.remove('is-arranging')
       requestAnimationFrame(() => this.layoutHand())
       return
     }
@@ -754,6 +761,8 @@ export class TableScreen implements Screen {
     if (rows === 2) cards[Math.ceil(count / 2)]?.before(Object.assign(document.createElement('span'), { className: 'hand__break' }))
     hand.style.setProperty('--overlap', `${Math.min(0, Math.max(12, step) - cardWidth)}px`)
     this.curveHand(cards, rows, cardWidth, wide)
+    void hand.offsetWidth
+    hand.classList.remove('is-arranging')
   }
 
   // Bends each row into a gentle arc, like the fan on the home screen · the middle card sits highest
@@ -1319,6 +1328,9 @@ export class TableScreen implements Screen {
       tiltX: 0,
       targetX: 0,
       targetY: 0,
+      trailX: 0,
+      trailY: 0,
+      trailCount: 0,
       x: 0,
       y: 0,
       frame: 0,
@@ -1363,6 +1375,10 @@ export class TableScreen implements Screen {
     const shadow = ghost.querySelector<HTMLElement>('.drag-shadow')!
     shadow.style.width = `${rect.width}px`
     shadow.style.height = `${rect.height}px`
+    const dragged = drag.kind === 'card' ? this.view?.hand.find((c) => c.id === drag.cardId) : undefined
+    const trailColour: Colour | 'wild' | null = dragged ? (dragged.colour ?? 'wild') : null
+    drag.trailX = drag.x
+    drag.trailY = drag.y
     const follow = () => {
       const still = reducedMotion()
       drag.x += (drag.targetX - drag.x) * (still ? 1 : 0.32)
@@ -1377,6 +1393,14 @@ export class TableScreen implements Screen {
       // A faint sheen slides across the face as it turns, and the shadow shifts away from the tilt
       sheen.style.setProperty('--sheen', `${(-drag.tilt * 2.2).toFixed(1)}%`)
       shadow.style.transform = `translate(${(10 - drag.tilt * 0.35).toFixed(1)}px, ${(20 + drag.tiltX * 0.3).toFixed(1)}px)`
+      // A soft trail in the card's colour drops behind it every few pixels it travels
+      if (trailColour && Math.hypot(drag.x - drag.trailX, drag.y - drag.trailY) > rect.width * 0.12) {
+        const colour = trailColour === 'wild' ? COLOURS[drag.trailCount % 4] : trailColour
+        dragTrail(ghost, drag.x + rect.width / 2, drag.y + rect.height / 2, rect.width * 0.3, colour)
+        drag.trailX = drag.x
+        drag.trailY = drag.y
+        drag.trailCount++
+      }
       drag.frame = requestAnimationFrame(follow)
     }
     drag.frame = requestAnimationFrame(follow)

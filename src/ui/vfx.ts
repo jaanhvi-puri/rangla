@@ -101,6 +101,16 @@ export function cardTrail(card: HTMLElement | null, colour: Colour, duration = m
   requestAnimationFrame(step)
 }
 
+// 3b · The same trail while you drag a card · each dot sits just under the dragged card and fades
+export function dragTrail(ghost: HTMLElement, x: number, y: number, size: number, colour: Colour): void {
+  if (!effectsOn()) return
+  const piece = document.createElement('span')
+  piece.className = 'vfx__drag'
+  piece.style.cssText = `left: ${x}px; top: ${y}px; width: ${size}px; height: ${size}px; margin: ${-size / 2}px; background: ${tint(colour)}`
+  ghost.before(piece)
+  piece.animate([{ transform: 'scale(1)', opacity: 0.3 }, { transform: 'scale(0.2)', opacity: 0 }], { duration: 420, easing: 'ease-out' }).onfinish = () => piece.remove()
+}
+
 // 4 · +2 and +4 hit · the player who has to draw gets a small jolt, a flash round their avatar and the count
 export function drawHit(seat: HTMLElement | null, count: number, delay = 0): void {
   if (!seat || !effectsOn()) return
