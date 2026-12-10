@@ -14,6 +14,7 @@ export interface Settings {
   soundVolume: number
   musicVolume: number
   animations: boolean
+  effects: boolean
   botSpeed: BotSpeed
   handSort: HandSort
   turnAlert: boolean
@@ -43,6 +44,7 @@ export const DEFAULT_SETTINGS: Settings = {
   soundVolume: 0.7,
   musicVolume: 0.35,
   animations: true,
+  effects: true,
   botSpeed: 'normal',
   handSort: 'colour',
   turnAlert: true,
@@ -95,6 +97,7 @@ function sanitizeSettings(input: unknown): Settings {
     soundVolume: level('soundVolume'),
     musicVolume: level('musicVolume'),
     animations: bool('animations'),
+    effects: bool('effects'),
     botSpeed: oneOf(raw.botSpeed, ['relaxed', 'normal', 'fast'] as const, DEFAULT_SETTINGS.botSpeed),
     handSort: oneOf(raw.handSort, ['colour', 'number'] as const, DEFAULT_SETTINGS.handSort),
     turnAlert: bool('turnAlert'),

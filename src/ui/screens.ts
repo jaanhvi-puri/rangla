@@ -522,6 +522,7 @@ export function settingsPanel(): HTMLElement {
           { value: 'dark', label: 'Dark' },
         ], s.theme)}
         ${toggle('data-setting', 'animations', 'Animations', 'Cards fly, land, tilt and bloom · off keeps everything still', s.animations)}
+        ${toggle('data-setting', 'effects', 'Effects', 'Bursts, trails, glows and confetti in the card colours', s.effects)}
         ${toggle('data-setting', 'festivals', 'Festival themes', 'Diwali and Holi decorations around the festival days', s.festivals)}
         ${select('data-setting', 'handSort', 'Sort my hand', [
           { value: 'colour', label: 'By colour' },

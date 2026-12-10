@@ -16,6 +16,7 @@ export function applyTheme(): void {
   root.dataset.handed = prefs.settings.leftHanded ? 'left' : 'right'
   // Animations off stops every bit of motion, CSS included
   root.dataset.motion = prefs.settings.animations ? 'on' : 'off'
+  root.dataset.effects = prefs.settings.effects ? 'on' : 'off'
   // Festival decorations around Diwali and Holi
   root.dataset.festival = prefs.settings.festivals ? (festivalToday() ?? '') : ''
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#212f3a' : '#EFEBE3')

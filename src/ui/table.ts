@@ -10,6 +10,7 @@ import type { PlayerView } from '../engine/view'
 import type { HostUpdate, MatchInfo } from '../game/host'
 import type { TableLink } from '../game/link'
 import { banner, burst, dimSeat, flyFrom, ghost, land, pulse, shake } from './anim'
+import { cardTrail, colourWash, confetti, drawHit, glowSync, playBurst, shimmer } from './vfx'
 import { motion } from './motion'
 import { buzz, keepAwake } from './native'
 import { reactionHTML } from './reactions'
@@ -95,6 +96,8 @@ export class TableScreen implements Screen {
   private toastTimer: ReturnType<typeof setTimeout> | null = null
   private picking = false
   private dealing = false
+  // Whether it was your turn at the last render · the shimmer runs once as your turn begins
+  private wasMyTurn = false
   private stopNotices: (() => void) | null = null
   private readonly link: TableLink
   private readonly me: string
@@ -406,8 +409,8 @@ export class TableScreen implements Screen {
           ? `<span class="jodi-tag ${partner ? 'is-partner' : ''}">${partner ? 'Your jodi' : `Jodi ${this.jodiNumber(view, p.team)}`}</span>`
           : ''
         return `
-        <button class="seat ${isTurn ? 'is-turn' : ''} ${catchable ? 'is-catchable' : ''} ${partner ? 'is-partner' : ''} ${p.out ? 'is-out' : ''} ${p.away ? 'is-away' : ''}" data-seat="${p.id}"
-          style="--x: ${x.toFixed(1)}%; --y: ${y.toFixed(1)}%"
+        <button class="seat ${isTurn ? 'is-turn' : ''} ${p.count === 1 && !p.out ? 'is-last' : ''} ${catchable ? 'is-catchable' : ''} ${partner ? 'is-partner' : ''} ${p.out ? 'is-out' : ''} ${p.away ? 'is-away' : ''}" data-seat="${p.id}"
+          style="--x: ${x.toFixed(1)}%; --y: ${y.toFixed(1)}%; --sync: ${glowSync()}"
           aria-label="${esc(p.name)} · ${p.out ? 'out' : `${p.count} cards`}${p.away ? ' · away, a bot is playing' : ''}${partner ? ' · your jodi' : ''}${next === p.id ? ' · next' : ''}${catchable ? ' · tap to catch' : ''}">
           <span class="seat__avatar">${next === p.id ? '<span class="next-tag" aria-hidden="true">NEXT</span>' : ''}${avatarHTML(p.avatar)}${isTurn && this.deadline ? `<svg class="seat__ring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" pathLength="100" style="animation-duration: ${Math.max(0, this.deadline - Date.now())}ms"/></svg>` : ''}</span>
           <span class="seat__info">
@@ -484,6 +487,8 @@ export class TableScreen implements Screen {
       })
       .join('')
     this.layoutHand()
+    if (myTurn && !this.wasMyTurn && !this.dealing) shimmer([...handEl.querySelectorAll<HTMLElement>('.hand__card')])
+    this.wasMyTurn = myTurn
 
     $(this.root, '[data-actions]').innerHTML = this.actionsHTML(view, myTurn)
 
@@ -727,7 +732,8 @@ export class TableScreen implements Screen {
     const comfortable = wide ? 34 : 28
     const sizes = ['normal', 'large', 'xl'] as const
     const chosen = sizes.indexOf(prefs.settings.cardSize)
-    const stepFor = (cardWidth: number, n: number) => (n > 1 ? Math.floor(Math.min(cardWidth * (wide ? 0.82 : 0.7), (width - 2 - cardWidth) / (n - 1)) * 10) / 10 : cardWidth)
+    // The tilted end cards reach a little past their slot, so the arc keeps some room at each side
+    const stepFor = (cardWidth: number, n: number) => (n > 1 ? Math.floor(Math.min(cardWidth * (wide ? 0.82 : 0.7), (width - 2 - cardWidth * (wide ? 1.2 : 1.36)) / (n - 1)) * 10) / 10 : cardWidth)
 
     let rows = 1
     let step = 0
@@ -747,6 +753,30 @@ export class TableScreen implements Screen {
     hand.classList.toggle('is-two', rows === 2)
     if (rows === 2) cards[Math.ceil(count / 2)]?.before(Object.assign(document.createElement('span'), { className: 'hand__break' }))
     hand.style.setProperty('--overlap', `${Math.min(0, Math.max(12, step) - cardWidth)}px`)
+    this.curveHand(cards, rows, cardWidth, wide)
+  }
+
+  // Bends each row into a gentle arc, like the fan on the home screen · the middle card sits highest
+  // and the ends tip outwards. Small hands open up, big ones flatten so the cards still fit the width
+  private curveHand(cards: HTMLElement[], rows: number, cardWidth: number, wide: boolean): void {
+    const hand = this.root.querySelector<HTMLElement>('[data-hand]')
+    if (!hand) return
+    const perCard = wide ? 2.4 : 3.4
+    const maxSpread = wide ? 26 : 30
+    const split = rows === 2 ? Math.ceil(cards.length / 2) : cards.length
+    let sag = 0
+    for (const row of [cards.slice(0, split), cards.slice(split)]) {
+      const count = row.length
+      const spread = Math.min(maxSpread, perCard * (count - 1))
+      const rowSag = Math.round(cardWidth * 0.16 * (spread / maxSpread))
+      sag = Math.max(sag, rowSag)
+      row.forEach((card, i) => {
+        const t = count > 1 ? (i / (count - 1)) * 2 - 1 : 0
+        card.style.setProperty('--a', `${((t * spread) / 2).toFixed(2)}deg`)
+        card.style.setProperty('--y', `${((t * t - 1) * rowSag).toFixed(1)}px`)
+      })
+    }
+    hand.style.setProperty('--sag', `${sag}px`)
   }
 
   // ─── Input ────────────────────────────────────────────────────
@@ -1495,6 +1525,22 @@ export class TableScreen implements Screen {
     }, mine.length * DEAL_STEP + motion.flyDuration + 80)
   }
 
+  // The burst and trail for a card arriving on the pile · wilds get the colour wash instead, when the colour is picked
+  private playEffects(top: HTMLElement, card: Card, from: DOMRect | undefined): void {
+    if (!card.colour) return
+    if (from) cardTrail(top, card.colour)
+    playBurst(top, card.colour, from ? motion.flyDuration * 0.75 : 0)
+  }
+
+  // Confetti is for you, or for your side in Jodi
+  private isMyWin(winner: string): boolean {
+    const view = this.view
+    if (winner === this.me) return true
+    if (!view?.jodi) return false
+    const team = (id: string) => view.players.find((p) => p.id === id)?.team
+    return team(winner) !== undefined && team(winner) === team(this.me)
+  }
+
   private seatEl(id: string): HTMLElement | null {
     return id === this.me ? this.root.querySelector<HTMLElement>('[data-me]') : this.root.querySelector<HTMLElement>(`[data-seat="${id}"]`)
   }
@@ -1527,10 +1573,12 @@ export class TableScreen implements Screen {
             setTimeout(() => {
               top.style.opacity = ''
               land(top, from)
+              this.playEffects(top, event.card, from)
             }, wait)
             break
           }
           land(top, from)
+          this.playEffects(top, event.card, from)
           if (event.jumpIn) notes.push(`${this.name(event.playerId)} jumped in`)
           break
         }
@@ -1551,6 +1599,9 @@ export class TableScreen implements Screen {
               ghost(before.draw, to, drawDelay)
               drawDelay += 70
             }
+          }
+          if ((event.reason === 'penalty' || event.reason === 'catch' || event.reason === 'challenge') && event.count >= 2) {
+            drawHit(this.seatEl(event.playerId), event.count, 120)
           }
           if (event.reason === 'penalty' && event.count >= 2) {
             notes.push(`${this.name(event.playerId)} ${event.playerId === this.me ? 'draw' : 'draws'} ${event.count}`)
@@ -1586,6 +1637,7 @@ export class TableScreen implements Screen {
           notes.push(`Stacked to +${event.total}`)
           break
         case 'colour':
+          colourWash(this.root.querySelector<HTMLElement>('.pile--discard .is-top'), event.colour, motion.flyDuration * 0.75)
           if (event.playerId !== this.me) notes.push(`${this.name(event.playerId)} picked ${COLOUR_NAME[event.colour]}`)
           break
         case 'call':
@@ -1625,6 +1677,7 @@ export class TableScreen implements Screen {
         case 'win':
           sounds.add('win')
           setTimeout(() => burst(this.root.querySelector('.pile--discard')?.getBoundingClientRect()), 400)
+          if (this.isMyWin(event.playerId)) confetti(500)
           break
         case 'start':
         case 'pass':

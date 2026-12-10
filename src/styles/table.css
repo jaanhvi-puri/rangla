@@ -167,11 +167,14 @@
   border: none;
   background: none;
   border-radius: 10px;
+  --lift: 0px;
+  /* Each card sits on the arc (--a, --y from layoutHand) and lifts along its own tilt */
+  transform: translateY(var(--y, 0px)) rotate(var(--a, 0deg)) translateY(calc(var(--lift) * -1));
   transition: transform var(--dur) var(--ease);
 }
 .hand__card + .hand__card { margin-left: var(--overlap); }
 .hand__card .card { box-shadow: 0 0 0 2px var(--card-rim); }
-.hand__card.is-playable { transform: translateY(-18px); }
+.hand__card.is-playable { --lift: 18px; }
 .hand__key { display: none; }
 
 .actions { display: flex; gap: 10px; }
@@ -318,7 +321,7 @@
 .hand.is-waiting .hand__card:not(.is-gift) .card { filter: saturate(0.45) brightness(0.88); }
 .table.is-my-turn .hand__card:not(.is-playable) .card { filter: saturate(0.4) brightness(0.72); }
 .hand__card .card { transition: filter var(--dur) var(--ease), box-shadow var(--dur) var(--ease); }
-.hand__card.is-selected { transform: translateY(-30px); }
+.hand__card.is-selected { --lift: 30px; }
 .hand__card.is-selected .card { box-shadow: 0 0 0 2px var(--card-rim), 0 0 0 4.5px var(--ink); }
 
 /* Small icons keep their look but get a bigger invisible area to tap */
@@ -429,10 +432,10 @@
   .me__avatar { width: clamp(32px, 2.2vw, 44px); height: clamp(32px, 2.2vw, 44px); }
   .me__name { font-size: 1.1em; }
   .hand { --card-w: clamp(88px, min(8.6vw, 17vh), 176px); padding-top: 30px; }
-  .hand__card.is-playable { transform: translateY(-22px); }
-  .hand__card:hover { transform: translateY(-8px); z-index: 1; }
-  .hand__card.is-playable:hover { transform: translateY(-34px); }
-  .hand__card.is-selected, .hand__card.is-selected:hover { transform: translateY(-40px); }
+  .hand__card.is-playable { --lift: 22px; }
+  .hand__card:hover { --lift: 8px; z-index: 1; }
+  .hand__card.is-playable:hover { --lift: 34px; }
+  .hand__card.is-selected, .hand__card.is-selected:hover { --lift: 40px; }
   .direction { opacity: 0.45; left: -12%; right: -12%; }
   .hand__key {
     display: block;
@@ -581,7 +584,7 @@
 @keyframes holi-tag-in { from { opacity: 0; } }
 
 /* The card a Holi pass gave you · lifted, bright and tagged for two seconds */
-.hand__card.is-gift { transform: translateY(-30px); }
+.hand__card.is-gift { --lift: 30px; }
 .hand__card.is-gift .card { box-shadow: 0 0 0 2px var(--card-rim), 0 0 0 4.5px var(--teal), 0 0 22px 6px color-mix(in srgb, var(--teal) 50%, transparent); }
 .gift-tag {
   position: absolute;
@@ -598,13 +601,13 @@
   pointer-events: none;
 }
 @media (min-width: 900px) and (min-height: 560px) {
-  .hand__card.is-gift { transform: translateY(-40px); }
+  .hand__card.is-gift { --lift: 40px; }
 }
-.hand__card.is-picked { transform: translateY(-30px); }
+.hand__card.is-picked { --lift: 30px; }
 .hand.is-waiting .hand__card.is-picked .card { filter: none; box-shadow: 0 0 0 2px var(--card-rim), 0 0 0 4.5px var(--marigold); }
 .gift-tag--to { background: var(--marigold); color: #1b1530; }
 @media (min-width: 900px) and (min-height: 560px) {
-  .hand__card.is-picked { transform: translateY(-40px); }
+  .hand__card.is-picked { --lift: 40px; }
 }
 
 /* Your own card count, beside your name */
@@ -736,3 +739,37 @@
 /* Daya · knocked out */
 .out-sheet { text-align: center; }
 .out-sheet__count { display: grid; place-items: center; width: 64px; height: 64px; margin: 0 auto 4px; border-radius: 50%; background: var(--rani); color: #fff; font-size: 26px; font-weight: 700; }
+
+/* The curved hand · the middle of each arc sits higher, so the hand gets that much more room */
+/* plus a little at the bottom for the corners of the tilted end cards */
+.hand { height: calc(var(--card-w) * 1.4 + 38px + var(--sag, 0px)); padding-bottom: 8px; }
+.hand.is-two { height: calc(var(--card-w) * 1.4 * 1.42 + 38px + var(--sag, 0px)); }
+
+/* ─── Effects · see vfx.ts ─── */
+/* The table keeps its own stacking, so the effects layer sits above its background and under everything on it */
+.table { position: relative; isolation: isolate; }
+.vfx { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.vfx__dot, .vfx__wash { position: absolute; border-radius: 50%; pointer-events: none; }
+.vfx__wash { width: 80px; height: 80px; }
+.vfx__ripple { position: absolute; border: 2.5px solid; pointer-events: none; }
+.vfx__count {
+  position: fixed;
+  z-index: 45;
+  padding: 2px 9px;
+  border-radius: 12px;
+  background: var(--rani);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.vfx__paper { position: fixed; top: 0; z-index: 60; border-radius: 1.5px; pointer-events: none; }
+
+/* 5 · Last card glow · a slow marigold pulse round anyone down to one card */
+.seat.is-last:not(.is-turn) .seat__avatar { animation: last-glow 1.8s ease-in-out infinite; animation-delay: var(--sync, 0ms); }
+@keyframes last-glow {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--marigold) 0%, transparent); }
+  50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--marigold) 38%, transparent); }
+}
+:root[data-effects='off'] .seat.is-last .seat__avatar, :root[data-motion='off'] .seat.is-last .seat__avatar { animation: none; }
+@media (prefers-reduced-motion: reduce) { .seat.is-last .seat__avatar { animation: none; } }
