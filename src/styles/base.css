@@ -31,6 +31,19 @@ button {
   cursor: pointer;
 }
 
+/* Scroll bars · a thin rounded thumb in the game's own colours, no track and no arrows.
+   Phones draw their own over the page. Firefox only knows the two standard properties */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-scrollbar-thumb { min-height: 44px; border: 3px solid transparent; border-radius: 99px; background: var(--thumb) padding-box; }
+::-webkit-scrollbar-thumb:hover, ::-webkit-scrollbar-thumb:active { background-color: var(--thumb-on); }
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; }
+}
+
+::selection { background: color-mix(in srgb, var(--marigold) 38%, transparent); }
+
 /* The whole app lives in #app and stays clear of notches and home bars */
 #app {
   min-height: 100%;
@@ -74,7 +87,7 @@ button {
   pointer-events: none;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30' viewBox='0 0 40 30'%3E%3Cpath d='M0 3 Q20 9 40 3' stroke='%238a5a2b' stroke-width='1.6' fill='none'/%3E%3Cpath d='M10 5 q5 11 0 17 q-5 -6 0 -17z' fill='%232f7a3e'/%3E%3Ccircle cx='30' cy='16' r='7' fill='%23F4A51C'/%3E%3Ccircle cx='30' cy='16' r='3.2' fill='%23E8771A'/%3E%3Cpath d='M30 6v3' stroke='%238a5a2b' stroke-width='1.2'/%3E%3C/svg%3E") repeat-x 0 0 / 40px 26px;
 }
-:root[data-festival='diwali'] .table { padding-top: 18px; }
+:root[data-festival='diwali'] .table { padding-top: calc(18px + env(safe-area-inset-top)); }
 :root[data-festival='diwali'] .piles::before,
 :root[data-festival='diwali'] .piles::after {
   content: '';

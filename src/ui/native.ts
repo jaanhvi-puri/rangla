@@ -61,7 +61,7 @@ export async function setupBackButton(root: HTMLElement): Promise<void> {
   if (Capacitor.getPlatform() !== 'android') return
   const { App } = await import('@capacitor/app')
   void App.addListener('backButton', () => {
-    const sheet = document.querySelector<HTMLElement>('.overlay:not(.overlay--results)')
+    const sheet = document.querySelector<HTMLElement>('.overlay:not(.overlay--results):not(.is-leaving)')
     if (sheet) {
       const close = sheet.querySelector<HTMLElement>('[data-close]')
       if (close) close.click()

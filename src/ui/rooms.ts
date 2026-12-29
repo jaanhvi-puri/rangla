@@ -4,8 +4,10 @@ import { MAX_SEATS, cleanRoomCode, type LobbyState } from '../net/protocol'
 import type { ClientStatus } from '../net/room-client'
 import { avatarHTML } from './avatar'
 import { $, el, esc } from './dom'
-import { BACK, bindRules, PENCIL, rulesHTML, select, type Screen } from './screens'
+import { BACK, bindRules, BOT_SKILL, choice, PENCIL, rulesHTML, type Screen } from './screens'
 import { openLookSheet } from './look'
+import { bigShapeHTML } from './scene'
+import { CALL } from './words'
 
 const QR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 20.5h1M20.5 14v1"/></svg>'
 
@@ -19,6 +21,7 @@ function qrSVG(link: string): string {
 
 const SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>'
 const COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>'
+const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>'
 const REMOVE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 
 // Links open the web version, which works on every device · the app passes its own address when it has one
@@ -26,33 +29,47 @@ export function roomLink(code: string, base: string): string {
   return `${base.replace(/#.*$/, '').replace(/\/?$/, '/')}#/room/${code}`
 }
 
+// A room code dealt out as six cards · a slot with no letter yet stays face down
+const INKS = ['marigold', 'rani', 'teal', 'indigo', 'marigold', 'rani']
+function codeCards(code: string, active = -1): string {
+  return INKS.map((ink, i) => `<span class="code-card code-card--${ink} ${code[i] ? '' : 'is-empty'} ${i === active ? 'is-next' : ''}">${esc(code[i] ?? '')}</span>`).join('')
+}
+
 export function friendsScreen(actions: { back: () => void; create: () => void; join: (code: string) => void }, prefill = ''): Screen {
   const root = el(`
-    <main class="screen setup">
+    <main class="screen setup friends">
       <header class="bar">
         <button class="icon-btn" data-act="back" aria-label="Back">${BACK}</button>
         <h1 class="bar__title">Play with friends</h1>
       </header>
 
-      <section class="group group--pad">
-        <h2 class="group__heading">Start a room</h2>
-        <p class="rule__hint">You'll get a code and a link to send to friends. Games run directly between your devices.</p>
-        <button class="btn btn--primary" data-act="create">Create a room</button>
-      </section>
-
-      <section class="group group--pad">
-        <h2 class="group__heading">Join a room</h2>
-        <label class="field">
-          <span class="field__label">Room code</span>
-          <input class="field__input field__input--code" name="code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K4Q2PX" value="${esc(prefill)}" />
+      <section class="join">
+        <h2 class="join__title">Got a code?</h2>
+        <label class="join__code">
+          <input class="join__input" name="code" aria-label="Room code" maxlength="7" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(prefill)}" />
+          <span class="code-cards" data-slots aria-hidden="true"></span>
         </label>
         <p class="field__error" data-error role="alert"></p>
-        <button class="btn" data-act="join">Join</button>
+        <button class="btn btn--primary" data-act="join">Join the room</button>
       </section>
+
+      <section class="join join--start">
+        <h2 class="join__title">Or start your own</h2>
+        <p class="join__hint">You'll get a code and a link to send to friends. Games run directly between your devices.</p>
+        <button class="btn" data-act="create">Create a room</button>
+      </section>
+      ${bigShapeHTML('rani', 'join__place')}
     </main>`)
 
   const input = root.querySelector('input')!
   const error = $(root, '[data-error]')
+  const slots = $(root, '[data-slots]')
+  const paintCode = () => {
+    const typed = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
+    slots.innerHTML = codeCards(typed, typed.length)
+    $(root, '[data-act="join"]').setAttribute('aria-disabled', String(typed.length < 6))
+  }
+  paintCode()
   const tryJoin = () => {
     const code = cleanRoomCode(input.value)
     if (!code) {
@@ -64,6 +81,7 @@ export function friendsScreen(actions: { back: () => void; create: () => void; j
   input.addEventListener('input', () => {
     error.textContent = ''
     input.value = input.value.toUpperCase()
+    paintCode()
   })
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') tryJoin()
@@ -92,10 +110,12 @@ export interface LobbyControls {
   moveTeam?: (id: string) => void
   rulesChanged?: () => void
   start?: () => boolean
+  // A guest's second go at the same room, after it wasn't found or the connection went
+  retry?: () => void
 }
 
 const RULE_NAMES: [keyof Rules, string][] = [
-  ['lastCardPenalty', 'Last card call'],
+  ['lastCardPenalty', `${CALL} call`],
   ['playAfterDraw', 'Play what you draw'],
   ['drawUntilPlayable', 'Draw until you can play'],
   ['sevenZero', '7 swaps · 0 passes'],
@@ -125,6 +145,8 @@ export class LobbyScreen implements Screen {
   private readonly controls: LobbyControls
   private readonly code: string
   private lobby: LobbyState | null = null
+  // Who was already here at the last update · someone new arrives with a small spring
+  private known = new Set<string>()
 
   constructor(code: string, controls: LobbyControls) {
     this.code = code
@@ -137,12 +159,11 @@ export class LobbyScreen implements Screen {
           <h1 class="bar__title">${host ? 'Your room' : 'Room'}</h1>
         </header>
 
-        <section class="code-card">
-          <span class="code-card__label">Room code</span>
-          <span class="code-card__code" aria-label="Room code ${[...code].join(' ')}">${code}</span>
-          <div class="code-card__actions">
-            <button class="btn btn--small" data-act="copy">${COPY}<span>Copy link</span></button>
+        <section class="invite">
+          <div class="code-cards" role="img" aria-label="Room code ${[...code].join(' ')}">${codeCards(code)}</div>
+          <div class="invite__actions">
             ${'share' in navigator ? `<button class="btn btn--small" data-act="share">${SHARE}<span>Share</span></button>` : ''}
+            <button class="btn btn--small" data-act="copy">${COPY}<span>Copy link</span></button>
             <button class="btn btn--small" data-act="qr" aria-expanded="false">${QR}<span>QR code</span></button>
           </div>
           <div class="qr" data-qr hidden>
@@ -154,8 +175,7 @@ export class LobbyScreen implements Screen {
         <div data-status></div>
 
         <h2 class="group__title" data-count hidden>Players</h2>
-        <section class="group" data-seats></section>
-        ${host ? '<button class="btn btn--dashed" data-act="bot">Add a bot</button>' : ''}
+        <section class="party" data-seats></section>
 
         <div data-rules></div>
 
@@ -165,12 +185,7 @@ export class LobbyScreen implements Screen {
     if (host && controls.rules) {
       const rules = controls.rules
       $(this.root, '[data-rules]').innerHTML = `
-        <h2 class="group__title">Bots</h2>
-        <section class="group">${select('data-rule', 'botLevel', 'Bot skill', [
-          { value: 'easy', label: 'Easy' },
-          { value: 'medium', label: 'Medium' },
-          { value: 'hard', label: 'Hard' },
-        ], rules.botLevel)}</section>
+        <section class="group">${choice('data-rule', 'botLevel', 'Bot skill', BOT_SKILL, rules.botLevel)}</section>
         ${rulesHTML(rules)}`
       bindRules(this.root, rules, () => controls.rulesChanged?.())
     }
@@ -194,20 +209,21 @@ export class LobbyScreen implements Screen {
 
     const count = $(this.root, '[data-count]')
     count.hidden = false
-    count.textContent = `Players · ${lobby.seats.length} of ${MAX_SEATS}`
+    count.textContent = `At the table · ${lobby.seats.length} of ${MAX_SEATS}`
     const row = (s: LobbyState['seats'][number]) => {
         const tags = [s.isHost ? 'Host' : '', s.id === me ? 'You' : '', s.isBot ? 'Bot' : '', !s.connected && !s.isBot ? 'Reconnecting' : ''].filter(Boolean)
         const removable = host && !s.isHost
         const mine = s.id === me
         return `
-          <div class="player ${jodi && host ? 'player--movable' : ''}" ${jodi && host ? `data-move="${s.id}" role="button" tabindex="0" aria-label="Move ${esc(s.name)} to the next jodi"` : ''}>
+          <div class="player ${jodi && host ? 'player--movable' : ''} ${this.known.size && !this.known.has(s.id) ? 'is-new' : ''}" ${jodi && host ? `data-move="${s.id}" role="button" tabindex="0" aria-label="Move ${esc(s.name)} to the next jodi"` : ''}>
             ${mine
               ? `<button class="player__avatar player__avatar--me" data-act="look" aria-label="Change your look">${avatarHTML(s.avatar)}<span class="avatar-edit__badge">${PENCIL}</span></button>`
               : `<span class="player__avatar">${avatarHTML(s.avatar)}</span>`}
-            ${mine
-              ? `<button class="player__name player__name--me" data-act="look" aria-label="Change your name">${esc(s.name)}</button>`
-              : `<span class="player__name">${esc(s.name)}</span>`}
-            ${tags.map((t) => `<span class="tag">${t}</span>`).join('')}
+            <span class="player__who">${
+              mine
+                ? `<button class="player__name player__name--me" data-act="look" aria-label="Change your name">${esc(s.name)}</button>`
+                : `<span class="player__name">${esc(s.name)}</span>`
+            }${tags.length ? `<span class="player__tags">${tags.join(' · ')}</span>` : ''}</span>
             ${removable ? `<button class="icon-btn icon-btn--small" data-remove="${s.id}" aria-label="Remove ${esc(s.name)}">${REMOVE}</button>` : ''}
           </div>`
     }
@@ -224,11 +240,11 @@ export class LobbyScreen implements Screen {
     } else {
       seatsEl.innerHTML = lobby.seats.map(row).join('')
     }
+    // The next free seat · the host can fill it with a bot
+    if (host && lobby.seats.length < MAX_SEATS) seatsEl.insertAdjacentHTML('beforeend', `<button class="player player--free" data-act="bot"><span class="player__avatar">${PLUS}</span><span class="player__name">Add a bot</span></button>`)
+    this.known = new Set(lobby.seats.map((s) => s.id))
 
-    const bot = this.root.querySelector<HTMLElement>('[data-act="bot"]')
-    if (bot) bot.toggleAttribute('hidden', lobby.seats.length >= MAX_SEATS)
-
-    if (!host) $(this.root, '[data-rules]').innerHTML = `<h2 class="group__title">House rules</h2><section class="group group--pad">${rulesSummary(lobby.rules)}</section>`
+    if (!host) $(this.root, '[data-rules]').innerHTML = `<h2 class="group__title">House rules</h2><section class="group">${rulesSummary(lobby.rules)}</section>`
 
     const count2 = lobby.seats.length
     const blocked = count2 < 2 ? 'Add a player or bot to start' : jodi && !JODI_SIZES.includes(count2) ? 'Jodi needs 4, 6 or 8 players' : ''
@@ -256,7 +272,18 @@ export class LobbyScreen implements Screen {
       }[status.reason]
     }
     const searching = status.kind === 'searching'
-    box.innerHTML = text ? `<p class="notice ${searching ? 'notice--soft' : ''}">${searching ? '<span class="spinner" aria-hidden="true"></span>' : ''}${esc(text)}</p>` : ''
+    // Only where a second go can end differently · a closed room or a started game can't
+    const again = this.controls.retry && (status.kind === 'timeout' || status.kind === 'lost' || (status.kind === 'rejected' && status.reason === 'full'))
+    box.innerHTML = text
+      ? `<p class="notice ${searching ? 'notice--soft' : ''}" role="status">${searching ? '<span class="spinner" aria-hidden="true"></span>' : ''}${esc(text)}</p>${again ? '<button class="btn btn--primary notice__again" data-act="retry">Try again</button>' : ''}`
+      : ''
+    // A guest can invite others once they're in the room themselves
+    const inside = this.controls.isHost || status.kind === 'joined'
+    $(this.root, '.invite__actions').hidden = !inside
+    if (!inside) {
+      $(this.root, '[data-qr]').hidden = true
+      $(this.root, '[data-start]').innerHTML = ''
+    }
   }
 
   private async click(event: Event): Promise<void> {
@@ -276,6 +303,7 @@ export class LobbyScreen implements Screen {
     if (act === 'leave') this.controls.leave()
     if (act === 'look') openLookSheet(this.controls.myLook(), (code, name) => this.controls.changeLook(code, name), this.controls.myName())
     if (act === 'bot') this.controls.addBot?.()
+    if (act === 'retry') this.controls.retry?.()
     if (act === 'start' && target.closest('[aria-disabled="true"]') === null) this.controls.start?.()
     if (act === 'copy') {
       const button = target.closest<HTMLElement>('[data-act="copy"]')!

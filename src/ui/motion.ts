@@ -8,6 +8,8 @@ export interface Motion {
   bloomScale: number
   bloomDuration: number
   bloomDelay: number
+  // How strong the streak behind a played card starts · 0 is none
+  trail: number
   ease: string
 }
 
@@ -26,7 +28,20 @@ export const DEFAULT_MOTION: Motion = {
   bloomScale: 1.15,
   bloomDuration: 720,
   bloomDelay: 50,
+  trail: 0.32,
   ease: EASES.Gentle,
+}
+
+// The game's one set of timings, for anything animated from code · the same numbers as tokens.css
+export const TIME = { menuIn: 180, menuOut: 120, panelIn: 300, panelOut: 200, step: 45 }
+
+// A soft spring for things that are dealt, played or handed over · it goes a hair past and comes back
+const SPRING =
+  'linear(0, 0.033, 0.115, 0.221, 0.337, 0.451, 0.558, 0.653, 0.734, 0.802, 0.858, 0.902, 0.936, 0.961, 0.979, 0.992, 1.001, 1.007, 1.01, 1.011, 1.011, 1.01, 1.009, 1.008, 1.007, 1.006, 1.005, 1.004, 1)'
+export const EASE = {
+  out: 'cubic-bezier(0.2, 0.8, 0.2, 1)',
+  panel: 'cubic-bezier(0.32, 0.72, 0, 1)',
+  spring: typeof CSS !== 'undefined' && CSS.supports('transition-timing-function', 'linear(0, 1)') ? SPRING : 'cubic-bezier(0.3, 1.2, 0.4, 1)',
 }
 
 const KEY = 'rangla.motion.v1'
@@ -66,6 +81,7 @@ const SLIDERS: Slider[] = [
   { key: 'bloomScale', label: 'Bloom size', min: 1, max: 3, step: 0.05, unit: '×' },
   { key: 'bloomDuration', label: 'Bloom time', min: 200, max: 1600, step: 20, unit: 'ms' },
   { key: 'bloomDelay', label: 'Bloom delay', min: 0, max: 800, step: 10, unit: 'ms' },
+  { key: 'trail', label: 'Trail', min: 0, max: 0.8, step: 0.02, unit: '' },
 ]
 
 // The hidden tuning panel · Shift + M on a keyboard, or tap the rangla name on the home screen five times

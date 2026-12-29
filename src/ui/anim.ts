@@ -1,40 +1,106 @@
-import { COLOURS } from '../engine/cards'
-import { backHTML, shapeHTML } from './cards'
+import type { Colour } from '../engine/cards'
+import { backHTML } from './cards'
 import { el, reducedMotion } from './dom'
-import { motion } from './motion'
+import { EASE, motion, TIME } from './motion'
+import { cardTrail } from './vfx'
 
-// Moves an element from where something used to be to where it is now (the FLIP technique)
-export function flyFrom(target: HTMLElement, from: DOMRect | undefined, delay = 0, duration = motion.flyDuration): void {
-  if (!from || reducedMotion()) return
-  const to = target.getBoundingClientRect()
-  if (to.width === 0) return
-  const dx = from.left + from.width / 2 - (to.left + to.width / 2)
-  const dy = from.top + from.height / 2 - (to.top + to.height / 2)
-  const scale = Math.max(0.3, from.width / to.width)
-  const tilt = (Math.random() - 0.5) * 2 * motion.flyTilt
+// ─── Where things are ───────────────────────────────────────────
 
-  target.animate(
-    [
-      { transform: `translate(${dx}px, ${dy}px) scale(${scale}) rotate(${tilt}deg)` },
-      { transform: 'translate(0, 0) scale(1) rotate(0deg)' },
-    ],
-    { duration, delay, easing: motion.ease, fill: 'backwards' },
-  )
+// The middle of something on screen, how wide it really is, and how far it's turned.
+// A tilted card's bounding box is bigger than the card, so flights are measured from the middle instead
+export interface Spot {
+  x: number
+  y: number
+  w: number
+  a: number
 }
 
-// A card arriving on the pile · flies in, settles with a small swell, and its shape breathes out and back
-export function land(wrapper: HTMLElement, from: DOMRect | undefined): void {
-  flyFrom(wrapper, from)
+export function spotOf(target: HTMLElement | null | undefined, angle = 0): Spot | undefined {
+  const box = target?.getBoundingClientRect()
+  if (!target || !box || box.width === 0) return undefined
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2, w: target.offsetWidth || box.width, a: angle }
+}
+
+// ─── Flights ────────────────────────────────────────────────────
+
+export interface Flight {
+  from: Spot | undefined
+  to: Spot | undefined
+  // What the card shows · its face, or the back when nobody may see it
+  html?: string
+  // Turns over on the way · 'up' leaves face down and lands face up
+  turn?: 'up' | null
+  delay?: number
+  duration?: number
+  fade?: boolean
+  // Leaves a streak of this colour behind it
+  trail?: Colour | null
+  // Runs as the card touches down
+  onLand?: () => void
+}
+
+// One card travelling from one place to another. Sideways and up-and-down ease differently, so the path curves
+// like a hand moving a card, and the size and turn settle with a small spring. It's a copy drawn above the table:
+// the real card stays hidden until the copy lands, so nothing else has to wait or re-measure
+export function fly(flight: Flight): void {
+  const { from, to, html, turn = null, delay = 0, duration = motion.flyDuration, fade = false, trail = null, onLand } = flight
+  if (!from || !to || reducedMotion()) {
+    onLand?.()
+    return
+  }
+  const face = html ?? backHTML()
+  const card = el(`
+    <div class="flight" aria-hidden="true"><div class="flight__y"><div class="flight__card">
+      <div class="flight__face">${face}</div>${turn ? `<div class="flight__face flight__face--back">${backHTML()}</div>` : ''}
+    </div></div></div>`)
+  // Drawn at the bigger of its two sizes, so it never looks soft
+  const size = Math.max(from.w, to.w)
+  const height = size * 1.4
+  card.style.setProperty('--ghost-w', `${size}px`)
+  document.body.append(card)
+
+  const rise = card.firstElementChild as HTMLElement
+  const body = rise.firstElementChild as HTMLElement
+  const x = (s: Spot) => `translateX(${(s.x - size / 2).toFixed(1)}px)`
+  const y = (s: Spot) => `translateY(${(s.y - height / 2).toFixed(1)}px)`
+  // A touch of extra turn on the way, always the same way round for the same trip
+  const lean = Math.max(-motion.flyTilt, Math.min(motion.flyTilt, (to.x - from.x) * 0.06))
+  const pose = (s: Spot, extra = 0, lift = 1, flip = 0) => `rotate(${(s.a + extra).toFixed(1)}deg) scale(${((s.w / size) * lift).toFixed(3)}) rotateY(${flip}deg)`
+  const middle: Spot = { x: 0, y: 0, w: (from.w + to.w) / 2, a: (from.a + to.a) / 2 }
+  const flips = turn === 'up' ? [180, 80, 0] : [0, 0, 0]
+  const options = { duration, delay, fill: 'both' as const }
+
+  card.animate([{ transform: x(from) }, { transform: x(to) }], { ...options, easing: motion.ease })
+  rise.animate([{ transform: y(from) }, { transform: y(to) }], { ...options, easing: 'cubic-bezier(0.25, 0.7, 0.3, 1)' })
+  body.animate(
+    [
+      { transform: pose(from, 0, 1, flips[0]) },
+      { transform: pose(middle, lean, 1.1, flips[1]), offset: 0.45 },
+      { transform: pose(to, 0, 1, flips[2]) },
+    ],
+    { ...options, easing: motion.ease },
+  )
+  // On the outside only · fading the part that turns over would flatten its two sides into one
+  if (fade) card.animate([{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], options)
+  if (trail) setTimeout(() => cardTrail(body, trail, duration), delay)
+  // Hidden until its turn comes, so a stack of waiting cards never shows
+  if (delay > 0) {
+    card.style.visibility = 'hidden'
+    setTimeout(() => (card.style.visibility = ''), delay)
+  }
+  setTimeout(() => {
+    onLand?.()
+    card.remove()
+  }, delay + duration)
+}
+
+// A card meets the pile · a small swell as it settles, and its shape breathes out and back
+export function settle(wrapper: HTMLElement): void {
   if (reducedMotion()) return
   const card = wrapper.querySelector<HTMLElement>('.card')
   if (!card) return
-
-  const settle = from ? motion.flyDuration * 0.75 : 0
-  card.animate(
-    [{ transform: 'scale(1)' }, { transform: `scale(${motion.landScale})` }, { transform: 'scale(1)' }],
-    { duration: 380, delay: settle, easing: motion.ease },
-  )
-  bloom(card, settle + motion.bloomDelay - 200)
+  card.animate([{ transform: `scale(${motion.landScale})` }, { transform: 'scale(1)' }], { duration: 320, easing: EASE.spring })
+  bloom(card, 0)
 }
 
 export function bloom(card: HTMLElement, delay = motion.bloomDelay): void {
@@ -42,78 +108,49 @@ export function bloom(card: HTMLElement, delay = motion.bloomDelay): void {
   const options: KeyframeAnimationOptions = { duration: motion.bloomDuration, delay: Math.max(0, delay), easing: motion.ease }
   const frames = (scale: number) => [
     { transform: 'scale(1)' },
-    { transform: `scale(${scale})`, offset: 0.42 },
+    { transform: `scale(${scale})`, offset: 0.36 },
     { transform: 'scale(1)' },
   ]
-
   const shape = card.querySelector<HTMLElement>('.card__shape')
   if (shape) {
     shape.animate(frames(motion.bloomScale), options)
     return
   }
-  card.querySelectorAll<HTMLElement>('.wild-shape').forEach((piece) => piece.animate(frames(1 + (motion.bloomScale - 1) * 0.8), options))
+  card.querySelectorAll<HTMLElement>('.wild-top > span, .wild-big > span').forEach((piece) => piece.animate(frames(1 + (motion.bloomScale - 1) * 0.8), options))
 }
 
-// A face-down card that travels between two places · for deals and other players' draws
-export function ghost(
-  from: DOMRect | undefined,
-  to: DOMRect | undefined,
-  delay = 0,
-  options: { endScale?: number; fade?: boolean; html?: string; duration?: number; arc?: number } = {},
-): void {
-  if (!from || !to || reducedMotion()) return
-  const card = el(`<div class="ghost">${options.html ?? backHTML()}</div>`)
-  card.style.left = `${from.left}px`
-  card.style.top = `${from.top}px`
-  card.style.width = `${from.width}px`
-  // The flying back is drawn at the pile's size, so its Rs and name match the real card
-  card.style.setProperty('--ghost-w', `${from.width}px`)
-  card.style.visibility = 'hidden'
-  document.body.append(card)
-
-  const dx = to.left + to.width / 2 - (from.left + from.width / 2)
-  const dy = to.top + to.height / 2 - (from.top + from.height / 2)
-  const tilt = (Math.random() - 0.5) * motion.flyTilt
-  const fade = options.fade ?? true
-  const endScale = options.endScale ?? 0.35
-  // An optional lift in the middle of the trip, so cards passing between seats curve instead of sliding
-  const arc = options.arc
-    ? [{ transform: `translate(${dx / 2}px, ${dy / 2 - options.arc}px) scale(${(1 + endScale) / 2}) rotate(${dx >= 0 ? 8 : -8}deg)`, opacity: 1, visibility: 'visible', offset: 0.5 }]
-    : []
-  const animation = card.animate(
-    [
-      { transform: 'translate(0, 0) scale(1) rotate(0deg)', opacity: 1, visibility: 'visible' },
-      ...arc,
-      {
-        transform: `translate(${dx}px, ${dy}px) scale(${endScale}) rotate(${fade ? tilt : 0}deg)`,
-        opacity: fade ? 0.15 : 1,
-        visibility: 'visible',
-      },
-    ],
-    { duration: options.duration ?? motion.flyDuration, delay, easing: motion.ease, fill: 'forwards' },
-  )
-  animation.onfinish = () => card.remove()
+// The tuner's preview · one card flying in and settling
+export function land(wrapper: HTMLElement, from: DOMRect | undefined): void {
+  const to = spotOf(wrapper)
+  if (!from || !to) return settle(wrapper)
+  wrapper.style.opacity = '0'
+  fly({
+    from: { x: from.left + from.width / 2, y: from.top + from.height / 2, w: from.width, a: 0 },
+    to,
+    html: wrapper.innerHTML,
+    onLand: () => {
+      wrapper.style.opacity = ''
+      settle(wrapper)
+    },
+  })
 }
+
+// ─── Small answers ──────────────────────────────────────────────
 
 export function pulse(target: HTMLElement | null): void {
   if (!target || reducedMotion()) return
-  target.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)' }, { transform: 'scale(1)' }], {
-    duration: 480,
+  target.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.08)', offset: 0.35 }, { transform: 'scale(1)' }], {
+    duration: 420,
     easing: motion.ease,
   })
 }
 
+// "No" · added on top of whatever the element is already doing, so a tilted card shakes where it lies
 export function shake(target: HTMLElement | null): void {
   if (!target || reducedMotion()) return
   target.animate(
-    [
-      { transform: 'translateX(0)' },
-      { transform: 'translateX(-5px)' },
-      { transform: 'translateX(5px)' },
-      { transform: 'translateX(-2px)' },
-      { transform: 'translateX(0)' },
-    ],
-    { duration: 300 },
+    [{ translate: '0' }, { translate: '-5px' }, { translate: '4px' }, { translate: '-2px' }, { translate: '0' }],
+    { duration: 280, easing: 'ease-out' },
   )
 }
 
@@ -130,29 +167,13 @@ export function banner(host: HTMLElement, text: string): void {
   const message = el(`<div class="banner" role="status">${text}</div>`)
   host.append(message)
   setTimeout(() => message.classList.add('is-leaving'), 1500)
-  setTimeout(() => message.remove(), 2100)
+  setTimeout(() => message.remove(), 1500 + TIME.panelOut)
 }
 
-// The win burst · the four shapes scatter from the middle of the table
-export function burst(origin: DOMRect | undefined): void {
-  if (!origin || reducedMotion()) return
-  for (let i = 0; i < 28; i++) {
-    const piece = el(`<span class="confetti">${shapeHTML(COLOURS[i % 4])}</span>`)
-    piece.style.left = `${origin.left + origin.width / 2}px`
-    piece.style.top = `${origin.top + origin.height / 2}px`
-    document.body.append(piece)
-    const angle = Math.random() * Math.PI * 2
-    const distance = 90 + Math.random() * 180
-    const animation = piece.animate(
-      [
-        { transform: 'translate(0, 0) rotate(0deg) scale(1)', opacity: 1 },
-        {
-          transform: `translate(${Math.cos(angle) * distance}px, ${Math.sin(angle) * distance + 80}px) rotate(${Math.random() * 360}deg) scale(0.6)`,
-          opacity: 0,
-        },
-      ],
-      { duration: 1300 + Math.random() * 500, easing: 'cubic-bezier(0.1, 0.7, 0.3, 1)' },
-    )
-    animation.onfinish = () => piece.remove()
-  }
+// Sheets slide back down before they go · anything waiting on the answer doesn't wait for this
+export function closeSheet(sheet: HTMLElement): void {
+  if (reducedMotion()) return sheet.remove()
+  if (sheet.classList.contains('is-leaving')) return
+  sheet.classList.add('is-leaving')
+  setTimeout(() => sheet.remove(), TIME.panelOut)
 }

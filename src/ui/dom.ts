@@ -5,7 +5,8 @@ import { prefs } from './storage'
 export function el<T extends HTMLElement = HTMLElement>(html: string): T {
   const template = document.createElement('template')
   template.innerHTML = html.trim()
-  return template.content.firstElementChild as T
+  // What's inside a template belongs to a document that is never shown, and an animation started there never runs. So it moves over to this one first
+  return document.adoptNode(template.content.firstElementChild as T)
 }
 
 export function esc(text: string): string {

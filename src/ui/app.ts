@@ -17,6 +17,7 @@ import { cardHTML } from './cards'
 import { openMotionPanel } from './motion'
 import { installShapeMasks } from './shapes'
 import { registerServiceWorker, setupBackButton, shareBase } from './native'
+import { watchGlass } from './glass'
 import { homeScreen, settingsScreen, soloSetupScreen, type Screen } from './screens'
 import { clearSavedGame, loadSavedGame, prefs, saveGame, savePrefs } from './storage'
 import { friendsScreen, LobbyScreen, roomLink } from './rooms'
@@ -29,6 +30,7 @@ const BOT_NAMES = ['Aarav', 'Meera', 'Kabir', 'Zoya', 'Dev', 'Isha', 'Neel', 'Ta
 export function startApp(root: HTMLElement): void {
   applyTheme()
   installShapeMasks()
+  watchGlass()
   void setupBackButton(root)
   void registerServiceWorker()
   let current: Screen | null = null
@@ -42,11 +44,15 @@ export function startApp(root: HTMLElement): void {
   window.addEventListener('pointerdown', unlock, { once: true })
   window.addEventListener('keydown', unlock, { once: true })
 
+  // Going deeper slides in from the right, going back from the left · a few pixels, just enough to say which way
+  const depth = (screen: Screen) => (screen.root.matches('.home') ? 0 : screen.root.matches('.table') ? 2 : 1)
   const show = (screen: Screen) => {
+    const from = current ? depth(current) : null
     current?.dispose?.()
     root.replaceChildren(screen.root)
     current = screen
     window.scrollTo(0, 0)
+    if (from !== null && from !== depth(screen)) screen.root.classList.add(depth(screen) > from ? 'comes-forward' : 'comes-back')
   }
 
   const hostOptions = (): HostOptions => ({
@@ -245,6 +251,7 @@ export function startApp(root: HTMLElement): void {
         myId: () => joined.myId,
         link: roomLink(code, shareBase()),
         leave: leaveForGood,
+        retry: () => void joinRoom(code, seatId),
         myLook: () => prefs.avatar,
         myName: () => prefs.name,
         changeLook: (look, name) => {

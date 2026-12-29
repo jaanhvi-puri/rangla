@@ -35,6 +35,8 @@
   --ink: #17152B;
   --on-ink: #FBF6EC;
   --muted: #5C574E;
+  /* Small notes that can lie on the coloured place */
+  --note: #4F4A42;
   --line: #E6DFD2;
   --field-line: #CFC8BB;
   --field-bg: #FFFFFF;
@@ -43,8 +45,8 @@
   --catch-bg: #FBE3EC;
   --catch-ink: #9A1F48;
   --card-rim: var(--table);
-  --scrim: rgba(23, 21, 43, 0.45);
-  --t-marigold: #9A6100;
+  --scrim: rgba(23, 21, 43, 0.34);
+  --t-marigold: #8F5A00;
   --t-rani: #B0244F;
   --t-teal: #0B6A60;
   --t-indigo: #3B3F9E;
@@ -57,10 +59,55 @@
   --card-h: 112px;
   --card-r: 10px;
 
-  /* Motion · keep animations on transform and opacity only */
+  /* The one main button on a screen · Haldi, solid, with dark text */
+  --accent: var(--marigold);
+  --on-accent: #17152B;
+  --raised: #FFFDF8;
+  --hair: rgba(23, 21, 43, 0.12);
+  --lift-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 10px 28px rgba(60, 48, 30, 0.16);
+
+  /* Glass · for a few panels that lie over the table or the home screen. Lists you read and settings stay solid */
+  --glass: rgb(251 246 236 / 0.8);
+  --glass-blur: blur(18px) saturate(1.4);
+  --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 14px 34px rgba(60, 48, 30, 0.2);
+
+  /* Text boxes sit a little below the page */
+  --field-in: inset 0 2px 4px rgba(60, 48, 30, 0.14);
+  --thumb: rgba(23, 21, 43, 0.28);
+  --thumb-on: rgba(23, 21, 43, 0.46);
+
+  /* The place on the table · the four shapes, 30 percent colour and the rest the table, so cards stay on top */
+  --place-marigold: #F0D6A7;
+  --place-rani: #E8B4BF;
+  --place-teal: #ACCBC2;
+  --place-indigo: #C1BFD8;
+
+  /* Corners · panels, buttons and rows, and the small things inside them */
+  --r-panel: 18px;
+  --r: 10px;
+  --r-small: 7px;
+
+  /* Motion · one set of timings for the whole game, leaving is always faster than arriving
+     Keep animations on transform and opacity only. The same numbers live in motion.ts for the cards */
+  --press-in: 100ms;
+  --press-out: 180ms;
+  --menu-in: 180ms;
+  --menu-out: 120ms;
+  --panel-in: 300ms;
+  --panel-out: 200ms;
+  --move: 420ms;
   --dur-fast: 150ms;
   --dur: 250ms;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-panel: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-move: cubic-bezier(0.4, 0, 0.2, 1);
+  /* A soft spring for things that are dealt, played or handed over · older phones get the plain curve */
+  --spring: cubic-bezier(0.3, 1.2, 0.4, 1);
+}
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring: linear(0, 0.033, 0.115, 0.221, 0.337, 0.451, 0.558, 0.653, 0.734, 0.802, 0.858, 0.902, 0.936, 0.961, 0.979, 0.992, 1.001, 1.007, 1.01, 1.011, 1.011, 1.01, 1.009, 1.008, 1.007, 1.006, 1.005, 1.004, 1);
+  }
 }
 
 /* Dark theme · the slate blues from the portfolio, so every project shares one look */
@@ -70,6 +117,7 @@
   --ink: #E2E5E1;
   --on-ink: #1C2933;
   --muted: #A9B4B6;
+  --note: #A9B4B6;
   --line: #31424E;
   --field-line: #566874;
   --field-bg: #1C2933;
@@ -78,18 +126,43 @@
   --catch-bg: rgba(214, 51, 108, 0.2);
   --catch-ink: #F4A3BF;
   --card-rim: #3D4E59;
-  --scrim: rgba(10, 16, 22, 0.6);
+  --scrim: rgba(10, 16, 22, 0.46);
   --t-marigold: #F4A51C;
   --t-rani: #EC6E97;
   --t-teal: #2BB5A5;
   --t-indigo: #9296EC;
+  --raised: #2E404D;
+  --hair: rgba(255, 255, 255, 0.1);
+  --lift-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 14px 34px rgba(8, 12, 18, 0.42);
+  --glass: rgb(39 55 67 / 0.58);
+  --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 34px rgba(8, 12, 18, 0.42);
+  --field-in: inset 0 2px 5px rgba(0, 0, 0, 0.32);
+  --thumb: rgba(226, 229, 225, 0.24);
+  --thumb-on: rgba(226, 229, 225, 0.42);
+  --place-marigold: #605231;
+  --place-rani: #573049;
+  --place-teal: #1C474B;
+  --place-indigo: #313C62;
 }
+
+/* No glass · where the browser can't blur, with Effects off, and on a phone that proved too slow for it (glass.ts) */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --glass: var(--raised); }
+}
+:root[data-effects='off'], :root[data-glass='off'] { --glass: var(--raised); --glass-blur: none; }
 
 /* Respect the phone's reduce-motion setting */
 @media (prefers-reduced-motion: reduce) {
   :root {
     --dur-fast: 0ms;
     --dur: 0ms;
+    --press-in: 0ms;
+    --press-out: 0ms;
+    --menu-in: 0ms;
+    --menu-out: 0ms;
+    --panel-in: 0ms;
+    --panel-out: 0ms;
+    --move: 0ms;
   }
 }
 

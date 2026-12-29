@@ -31,7 +31,7 @@
 .card__shape.shape-square { width: 6.25em; height: 6.25em; right: -2.125em; top: -2.125em; }
 .card__shape.shape-diamond { width: 8.125em; height: 8.125em; right: -3.125em; top: -3.125em; }
 
-/* Shape outlines, shared by cards, glyphs and confetti */
+/* Shape outlines, shared by cards and glyphs */
 .shape-circle { border-radius: 50%; }
 .shape-triangle { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .shape-diamond { clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
@@ -159,15 +159,13 @@
 .wild-mark i { display: none; }
 .card__big--wild { color: var(--cream); }
 
-/* Small shapes in text, buttons, the home mark and confetti */
+/* Small shapes in text, buttons, and the home mark */
 .glyph { background: none !important; }
 .glyph .shape { width: 100%; height: 100%; }
 .glyph--marigold { color: var(--marigold); }
 .glyph--rani { color: var(--rani); }
 .glyph--teal { color: var(--teal); }
 .glyph--indigo { color: var(--indigo); }
-.confetti { background: none; }
-.confetti .glyph { width: 100%; height: 100%; display: block; }
 
 /* Holi · the arrows sit where the other wilds keep their shapes */
 .card--holi .holi-top { position: absolute; right: calc(var(--pad) - var(--u) * 0.08); top: calc(var(--pad) - var(--u) * 0.08); width: 3.6em; height: 3.6em; }

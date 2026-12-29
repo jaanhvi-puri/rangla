@@ -1,6 +1,7 @@
 import type { PlayerView } from '../engine/view'
 import { el, esc } from './dom'
 import { prefs, savePrefs } from './storage'
+import { CALL } from './words'
 
 // The guided first game · short tips that point at the right thing as each moment comes up
 // Nothing is scripted · the tips follow the game, so they arrive in whatever order it plays out
@@ -47,7 +48,7 @@ export class Coach {
     }
     if (view.drawnCardId === null && playable.length === 0 && want('draw')) return { key: 'draw', title: 'Nothing matches', text: 'Tap Draw to take a card. If it fits, you can play it straight away.', target: '[data-act="draw"]' }
     const me_ = view.players.find((p) => p.id === me)!
-    if (me_.count === 2 && playable.length > 0 && !me_.calledLast && want('last')) return { key: 'last', title: 'Two cards left', text: 'Tap Last card before you play. Forget, and someone can catch you for 2 extra cards.', target: '[data-act="last"]' }
+    if (me_.count === 2 && playable.length > 0 && !me_.calledLast && want('last')) return { key: 'last', title: 'Two cards left', text: `Before you play one of them, tap ${CALL} It tells everyone you're down to your last card. Forget, and someone can catch you for 2 extra cards.`, target: '[data-act="last"]' }
     const wild = playable.find((c) => c.kind === 'wild' || c.kind === 'wild4')
     if (wild && want('wild')) return { key: 'wild', title: wild.kind === 'wild4' ? 'Wild +4' : 'Wild cards', text: wild.kind === 'wild4' ? 'Goes on anything. You pick the colour and the next player draws 4.' : 'Goes on anything, and you pick the next colour.', target: card(wild.id) }
     const action = playable.find((c) => c.kind === 'skip' || c.kind === 'reverse' || c.kind === 'draw2')

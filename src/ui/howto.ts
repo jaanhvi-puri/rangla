@@ -1,7 +1,9 @@
 import type { Card } from '../engine/cards'
 import type { Rules } from '../engine/rules'
 import { backHTML, cardHTML } from './cards'
+import { closeSheet } from './anim'
 import { el } from './dom'
+import { CALL } from './words'
 
 // How to play · the basics on one tab, Rangla's own rules on the other
 // Each rule is a small card picture and two or three short lines, so it scans instead of reads
@@ -30,8 +32,8 @@ const BASICS: Entry[] = [
   { key: 'wild4', title: 'Wild +4', text: 'Pick the next colour · the next player draws 4 and misses their turn.', cards: [{ kind: 'wild4' }] },
   {
     key: 'last',
-    title: 'Last card',
-    text: 'Tap Last card when you’re down to one. If someone catches you first, you draw 2.',
+    title: CALL,
+    text: `One card left? Tap ${CALL} before someone catches you, or you draw 2. With two cards you can tap it already, just before you play.`,
     cards: [{ kind: 'number', colour: 'marigold', value: 9 }],
   },
   {
@@ -112,7 +114,7 @@ export function openHowTo(tab: Tab = 'basics', rule?: string): void {
 
   const sheet = el(`
     <div class="overlay" role="dialog" aria-modal="true" aria-label="How to play">
-      <div class="sheet howto">
+      <div class="sheet sheet--solid howto">
         <h2 class="sheet__title">How to play</h2>
         <div class="howto__tabs" role="tablist">
           <button class="howto__tab" role="tab" data-tab="basics">Basics</button>
@@ -137,7 +139,7 @@ export function openHowTo(tab: Tab = 'basics', rule?: string): void {
 
   const close = () => {
     window.removeEventListener('keydown', onKey)
-    sheet.remove()
+    closeSheet(sheet)
   }
   const onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape') close()
@@ -195,7 +197,7 @@ export function openTableRules(rules: Rules, jodi: boolean): void {
   if (!on.length) return openHowTo('basics')
   const sheet = el(`
     <div class="overlay" role="dialog" aria-modal="true" aria-label="Rules at this table">
-      <div class="sheet howto">
+      <div class="sheet sheet--solid howto">
         <h2 class="sheet__title">At this table</h2>
         <p class="overlay__text">Classic rules, plus:</p>
         <ul class="howto__list">${on
@@ -210,7 +212,7 @@ export function openTableRules(rules: Rules, jodi: boolean): void {
     </div>`)
   const close = () => {
     window.removeEventListener('keydown', onKey)
-    sheet.remove()
+    closeSheet(sheet)
   }
   const onKey = (event: KeyboardEvent) => {
     if (event.key === 'Escape') close()

@@ -1,4 +1,5 @@
 import { AVATAR_COLOURS, AVATAR_EXTRAS, AVATAR_FACES, AVATAR_SHAPES, lookCode, lookHTML, parseLook, type Look } from './avatar'
+import { closeSheet } from './anim'
 import { el, esc } from './dom'
 
 const ROWS: { key: keyof Look; title: string; options: readonly string[] }[] = [
@@ -21,13 +22,13 @@ export function openLookSheet(current: string, onDone: (code: string, name?: str
 
   const sheet = el(`
     <div class="overlay" role="dialog" aria-modal="true" aria-label="Your look">
-      <div class="sheet look">
+      <div class="sheet sheet--solid look">
         <div class="look__head">
           <h2 class="sheet__title">Your look</h2>
           <button class="btn btn--ghost btn--small" data-shuffle>Shuffle</button>
         </div>
         <div class="look__preview" data-preview></div>
-        ${name !== undefined ? `<label class="look__name"><span class="look__title">Name</span><input class="field__input" data-name maxlength="16" autocomplete="nickname" value="${esc(name)}" /></label>` : ''}
+        ${name !== undefined ? `<label class="look__name"><span class="look__title">Name</span><input class="field__input" data-name maxlength="16" autocomplete="nickname" placeholder="Your name" value="${esc(name)}" /></label>` : ''}
         <div data-rows></div>
         <button class="btn btn--primary" data-done>Done</button>
       </div>
@@ -51,7 +52,7 @@ export function openLookSheet(current: string, onDone: (code: string, name?: str
   const close = (save: boolean) => {
     window.removeEventListener('keydown', onKey)
     const typed = sheet.querySelector<HTMLInputElement>('[data-name]')?.value.trim().slice(0, 16)
-    sheet.remove()
+    closeSheet(sheet)
     if (save) onDone(lookCode(look), name === undefined ? undefined : typed || name)
   }
 
