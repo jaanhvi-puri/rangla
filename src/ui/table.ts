@@ -12,6 +12,7 @@ import type { HostUpdate, MatchInfo } from '../game/host'
 import type { TableLink } from '../game/link'
 import { banner, closeSheet, dimSeat, fly, pulse, settle, shake, spotOf, type Spot } from './anim'
 import { drawHit, followDrag } from './vfx'
+import { fanOf, roomFor, stepOf } from './fan'
 import { finish, finishTime, type Ending } from './finish'
 import { EASE, motion } from './motion'
 import { nudgeScene, sceneHTML, setScene } from './scene'
@@ -27,6 +28,8 @@ import { backHTML, cardHTML, COLOUR_NAME, shapeHTML } from './cards'
 import { $, el, esc, reducedMotion } from './dom'
 import { GEAR, settingsPanel, type Screen } from './screens'
 import { prefs, savePrefs } from './storage'
+import { OVER, shareHeight, type Share } from './fit'
+import { SWAP_WORDS, swapHTML } from './swap'
 import { CALL } from './words'
 
 // Two arcs either side of the piles · up on the left and down on the right is clockwise, and it flips when play reverses
@@ -36,6 +39,8 @@ const DIRECTION_RING = `<svg viewBox="0 0 200 100" preserveAspectRatio="none" fi
 </svg>`
 const ICON_REACT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0"/><circle cx="9" cy="10" r=".6" fill="currentColor"/><circle cx="15" cy="10" r=".6" fill="currentColor"/></svg>'
 const ICON_SORT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M4 12h7M4 17h4M17 5v14M14 16l3 3 3-3"/></svg>'
+// Phone · from your hand to the buttons, as in table.css, and the least air over and under the piles together
+const ACTIONS_GAP = 14, BREATH = 16
 // Gap between the cards of a run or a pair landing on the pile
 const COMBO_STEP = 120
 const RULES_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 8.5h6M9 12h6M9 15.5h3.5"/></svg>'
@@ -139,7 +144,6 @@ export class TableScreen implements Screen {
   private readonly me: string
   private readonly onLeave: () => void
   private readonly onResize = () => {
-    this.placeActions()
     this.layoutHand()
     this.placeMarker()
     this.holiHints()
@@ -222,7 +226,6 @@ export class TableScreen implements Screen {
     keepAwake(true)
     window.addEventListener('resize', this.onResize)
     window.addEventListener('rangla-settings', this.onSettings)
-    this.placeActions()
     window.addEventListener('keydown', this.onKey)
     document.addEventListener('visibilitychange', this.onVisible)
     this.stopNotices = link.onNotice?.((text) => this.toast(text)) ?? null
@@ -238,7 +241,6 @@ export class TableScreen implements Screen {
     window.removeEventListener('resize', this.onResize)
     window.removeEventListener('rangla-settings', this.onSettings)
     window.removeEventListener('keydown', this.onKey)
-    document.querySelector('.holi-hints')?.remove()
     if (this.giftTimer) clearTimeout(this.giftTimer)
     this.coach?.close()
     document.removeEventListener('visibilitychange', this.onVisible)
@@ -600,6 +602,7 @@ export class TableScreen implements Screen {
           const py = count >= 6 ? (i % 2 ? 'var(--row)' : '0px') : `${Math.round(12 * ((px - 50) / 40) ** 2)}px`
           return `
         <button class="seat" data-seat="${p.id}" style="--x: ${x.toFixed(1)}%; --y: ${y.toFixed(1)}%; --px: ${px.toFixed(1)}%; --py: ${py}">
+          <span class="seat__swap" aria-hidden="true"></span>
           <span class="seat__avatar">${avatarHTML(p.avatar)}<span class="seat__count"></span></span>
           <span class="seat__name">${esc(p.name)}</span>
           <span class="seat__note"></span>
@@ -748,47 +751,18 @@ export class TableScreen implements Screen {
     return view.players[index].id
   }
 
-  // While you pick a Holi card · tags on who gets your card and who passes to you, and an arrow from a lifted card
+  // While you pick a Holi card · who gets it and who passes one to you is shown at the two of them, never across the table
   private holiHints(): void {
-    document.querySelector('.holi-hints')?.remove()
     const view = this.view && this.seen()
-    if (!view || !this.passing(view) || !this.passing(this.view!)) return
-    const to = this.neighbour(view, 1)
-    const from = this.neighbour(view, -1)
-    const layer = el('<div class="holi-hints" aria-hidden="true"></div>')
-    const tag = (id: string, text: string, kind: string) => {
-      const seat = this.seatEl(id)
-      const avatar = seat?.querySelector('.seat__avatar')?.getBoundingClientRect()
-      const name = seat?.querySelector('.seat__name')?.getBoundingClientRect()
-      if (!avatar || !name) return
-      const t = el(`<span class="holi-tag holi-tag--${kind}">${text}</span>`)
-      // Under the name, clear of the buttons above, and never off the side
-      t.style.left = `${Math.min(window.innerWidth - 66, Math.max(66, avatar.left + avatar.width / 2))}px`
-      t.style.top = `${name.bottom + 3}px`
-      layer.append(t)
-    }
-    if (to === from) tag(to, 'Swaps a card with you', 'to')
-    else {
-      tag(to, 'Gets your card', 'to')
-      tag(from, 'Passes to you', 'from')
-    }
-
-    const lifted = this.selected !== null ? this.root.querySelector<HTMLElement>(`[data-hand] [data-card="${this.selected}"] .card`) : null
-    const target = this.seatEl(to)?.querySelector('.seat__avatar')
-    if (lifted && target) {
-      const a = lifted.getBoundingClientRect()
-      const b = target.getBoundingClientRect()
-      const sx = a.left + a.width / 2
-      const sy = a.top - 10
-      const ex = b.left + b.width / 2
-      const ey = b.bottom + 62
-      const bend = sx < window.innerWidth / 2 ? 80 : -80
-      layer.insertAdjacentHTML(
-        'beforeend',
-        `<svg class="holi-arrow" width="${window.innerWidth}" height="${window.innerHeight}"><defs><marker id="holi-head" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="var(--marigold)"/></marker></defs><path d="M${sx} ${sy} Q${(sx + ex) / 2 + bend} ${(sy + ey) / 2} ${ex} ${ey}" fill="none" stroke="var(--marigold)" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 10" marker-end="url(#holi-head)"/></svg>`,
-      )
-    }
-    document.body.append(layer)
+    const on = !!view && this.passing(view) && this.passing(this.view!)
+    const to = on ? this.neighbour(view!, 1) : null, from = on ? this.neighbour(view!, -1) : null
+    const mine = on && this.selected !== null ? this.view!.hand.find((c) => c.id === this.selected) : undefined
+    this.root.querySelectorAll<HTMLElement>('.seat').forEach((seat) => {
+      const role = seat.dataset.seat === to ? (to === from ? 'both' : 'to') : seat.dataset.seat === from ? 'from' : null
+      this.paint(seat.querySelector<HTMLElement>('.seat__swap')!, role ? swapHTML(role, mine) : '')
+      seat.classList.toggle('is-swapping', !!role)
+      if (role) this.paint(seat.querySelector<HTMLElement>('.seat__note')!, SWAP_WORDS[role])
+    })
   }
 
   // Daya · you reached the limit · a clear note on why, and that the round carries on
@@ -916,16 +890,6 @@ export class TableScreen implements Screen {
     return view.rules.lastCardPenalty && !view.winner && !me.out && (me.count <= 2 || view.catchable === this.me)
   }
 
-  // On a phone the buttons sit under your hand, where thumbs are · on PC they move up under the piles
-  private placeActions(): void {
-    const actions = $(this.root, '[data-actions]')
-    const wide = window.matchMedia('(min-width: 900px) and (min-height: 560px)').matches
-    const home = wide ? $(this.root, '.centre') : $(this.root, '[data-me]')
-    if (actions.parentElement === home) return
-    if (wide) home.insertBefore(actions, $(this.root, '[data-toast]'))
-    else home.append(actions)
-  }
-
   // Fits the hand to the screen · one row while every card shows a comfortable strip, then two rows,
   // and if even two rows get too tight the cards step down a size until the hand shrinks again
   private layoutHand(): void {
@@ -942,8 +906,10 @@ export class TableScreen implements Screen {
     const comfortable = wide ? 34 : 28
     const sizes = ['normal', 'large', 'xl'] as const
     const chosen = sizes.indexOf(prefs.settings.cardSize)
-    // The tilted end cards reach a little past their slot, so the arc keeps some room at each side
-    const stepFor = (cardWidth: number, n: number) => (n > 1 ? Math.floor(Math.min(cardWidth * (wide ? 0.82 : 0.7), (width - 2 - cardWidth * (wide ? 1.2 : 1.36)) / (n - 1)) * 10) / 10 : 0)
+    const room = roomFor(wide, window.innerHeight)
+    // Back to the size the stylesheet gives, so every fit starts from the same place
+    for (const name of ['--card-w', '--over']) hand.style.removeProperty(name)
+    const stepFor = (cardWidth: number, n: number) => stepOf(cardWidth, n, width, wide, room)
 
     let rows = 1
     let step = 0
@@ -958,37 +924,76 @@ export class TableScreen implements Screen {
       rows = 2
       if (step >= comfortable) break
     }
+    // A big hand needs the room, so the piles step down a size
+    hand.classList.toggle('is-two', rows === 2)
+    this.root.classList.toggle('is-full', rows === 2)
+    hand.style.setProperty('--room', `${room}px`)
+    let over = OVER
+    if (!wide) {
+      const share = this.fitPhone(hand, cardWidth, rows === 2)
+      if (rows === 2) over = share.over
+      if (share.card !== cardWidth) {
+        cardWidth = share.card
+        step = stepFor(cardWidth, rows === 2 ? Math.ceil(count / 2) : count)
+      }
+    }
     step = Math.max(12, step)
 
-    // The same calm arc as before · the middle card sits highest and the ends tip outwards.
-    // Small hands open up, big ones flatten so the cards still fit the width.
     // The back row is the first half of the sorted hand · the front row overlaps its lower part
-    hand.classList.toggle('is-two', rows === 2)
-    // A big hand needs the room, so the piles step down a size
-    this.root.classList.toggle('is-full', rows === 2)
-    const perCard = wide ? 2.4 : 3.4
-    const maxSpread = wide ? 26 : 30
     const split = rows === 2 ? Math.ceil(count / 2) : count
     const lines = [cards.slice(0, split), cards.slice(split)]
-    let deepest = 0
     lines.forEach((row, line) => {
-      const spread = Math.min(maxSpread, perCard * (row.length - 1))
-      const sag = Math.round(cardWidth * 0.16 * (spread / maxSpread))
-      deepest = Math.max(deepest, sag)
-      const up = rows === 2 && line === 0 ? cardWidth * 1.4 * 0.42 : 0
-      row.forEach((card, i) => {
-        const t = row.length > 1 ? (i / (row.length - 1)) * 2 - 1 : 0
-        card.style.setProperty('--x', `${((i - (row.length - 1) / 2) * step).toFixed(1)}px`)
-        card.style.setProperty('--y', `${((t * t - 1) * sag - up).toFixed(1)}px`)
-        card.style.setProperty('--a', `${((t * spread) / 2).toFixed(2)}deg`)
+      const up = rows === 2 && line === 0 ? cardWidth * 1.4 * over : 0
+      fanOf(row.length, cardWidth, step, wide, room).forEach(({ x, y, turn }, i) => {
+        row[i].style.setProperty('--x', `${x.toFixed(1)}px`)
+        row[i].style.setProperty('--y', `${(y - up).toFixed(1)}px`)
+        row[i].style.setProperty('--a', `${turn.toFixed(2)}deg`)
       })
     })
-    hand.style.setProperty('--sag', `${deepest}px`)
+    if (wide) this.fitPiles()
     // New cards start in their place · everyone else slides there
     if (hand.querySelector('.is-new')) {
       void hand.offsetWidth
       hand.querySelectorAll('.is-new').forEach((card) => card.classList.remove('is-new'))
     }
+  }
+
+  // Phone · what isn't a card is measured, and the cards share the rest (fit.ts)
+  private fitPhone(hand: HTMLElement, card: number, two: boolean): Share {
+    const arena = $(this.root, '[data-arena]')
+    arena.style.removeProperty('--pile-w')
+    const tall = (selector: string) => $(this.root, selector).offsetHeight
+    const edges = (e: Element) => { const s = getComputedStyle(e); return (parseFloat(s.paddingTop) || 0) + (parseFloat(s.paddingBottom) || 0) }
+    const gap = parseFloat(getComputedStyle($(this.root, '.centre')).rowGap) || 16
+    // The air over your cards is what's left of your hand once they're taken off
+    const air = hand.offsetHeight - card * 1.4 * (two ? 1 + OVER : 1)
+    const words = tall('.table__top') + tall('[data-seats]') + tall('[data-status]') + tall('[data-me-head]') + tall('[data-actions]')
+    const screen = window.innerHeight - edges(this.root) - edges(this.root.parentElement ?? this.root)
+    const share = shareHeight(screen - words - gap - air - ACTIONS_GAP - BREATH, card, $(this.root, '.pile--draw').offsetWidth, two)
+    hand.style.setProperty('--card-w', `${share.card}px`)
+    hand.style.setProperty('--over', String(two ? share.over : 0))
+    arena.style.setProperty('--pile-w', `${share.pile}px`)
+    return share
+  }
+
+  // PC · the piles take the height that's left under the player at the top, so a name or a call never lies on them
+  private fitPiles(): void {
+    const arena = $(this.root, '[data-arena]'), piles = $(this.root, '.piles'), status = $(this.root, '[data-status]')
+    const box = arena.getBoundingClientRect()
+    if (!box.height) return
+    const most = Math.max(96, Math.min(window.innerWidth * 0.11, window.innerHeight * 0.165, 220))
+    let top = 0
+    for (const seat of this.root.querySelectorAll('.seat')) {
+      const r = seat.getBoundingClientRect()
+      // Only who sits over the piles, arrows included
+      if (Math.abs(r.left + r.width / 2 - box.left - box.width / 2) < most * 1.7 + r.width / 2) top = Math.max(top, r.bottom - box.top)
+    }
+    top = Math.round(top ? top + 12 : box.height * 0.08)
+    const gap = parseFloat(getComputedStyle(piles.parentElement!).rowGap) || 24
+    const words = Math.max(66, status.offsetHeight)
+    const height = Math.max(100, box.height - top - gap - words - 14)
+    arena.style.setProperty('--under', `${top}px`)
+    arena.style.setProperty('--pile-w', `${Math.floor(Math.min(most, height / 1.4))}px`)
   }
 
   private handCard(id: number): HTMLElement | null {
@@ -1290,8 +1295,7 @@ export class TableScreen implements Screen {
     }
     const view = this.view && this.seen()
     if (view) this.paint($(this.root, '[data-actions]'), this.actionsHTML(view, view.turn === this.me && !view.winner && !view.holi))
-    // Wait for the card to finish lifting before the arrow points from it
-    setTimeout(() => this.holiHints(), 180)
+    this.holiHints()
   }
 
   private send(action: Action): void {

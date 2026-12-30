@@ -38,7 +38,9 @@
 .btn--ghost { background: transparent; box-shadow: none; color: var(--muted); }
 .btn--small { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 14px; font-size: 14px; }
 .btn--small svg { width: 16px; height: 16px; }
-.btn[aria-disabled='true'] { opacity: 0.4; }
+/* Off · flat, level with the table, and solid, so nothing shows through it */
+.btn[aria-disabled='true'] { background: var(--off); box-shadow: inset 0 0 0 1px var(--hair); color: var(--off-ink); cursor: default; }
+.btn--accent[aria-disabled='true'] { color: var(--soft-ink); }
 .btn[hidden] { display: none; }
 
 .icon-btn {
@@ -66,23 +68,24 @@
 }
 :focus-visible { outline: 2px solid var(--t-indigo); outline-offset: 2px; }
 
-/* ─── The ground of the home screen ─── four soft dots in the colours of the cards, and one sheet of glass from edge to edge over them.
-   Only the home screen has it. Nothing in it moves, and nothing of it is under the table. Older browsers without :has keep the plain page */
-/* The page's own colour would lie over them */
-body:has(#app > .home) { background: transparent; }
-:root { --dot-m: #FFD98A; --dot-r: #FFB3CB; --dot-t: #97DDD0; --dot-i: #BDC0FF; --pane: rgb(251 246 236 / 0.42); --pane-light: rgb(255 255 255 / 0.34); }
-:root[data-theme='dark'] { --dot-m: #B8842C; --dot-r: #A64C78; --dot-t: #1F8C82; --dot-i: #6A6ED0; --pane: rgb(33 47 58 / 0.36); --pane-light: rgb(255 255 255 / 0.07); }
-#app:has(> .home)::before, #app:has(> .home)::after { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
-#app:has(> .home)::before {
-  background:
+/* ─── The ground of every screen ─── four soft dots in the colours of the cards, seen through one sheet of glass from edge to edge.
+   Nothing in it moves, and nothing is blurred while you play: a blurred dot is a dot with a softer edge, so the glass is painted once,
+   as light and a tint over the dots, and stays a picture of its own */
+html, body { background-color: var(--table); }
+body { background: none; }
+:root { --dot-0: #F0EBE1; --dot-m: #FFD876; --dot-r: #FFAFCD; --dot-t: #89E1D1; --dot-i: #BBBFFF; --pane: rgb(251 246 236 / 0.42); --pane-light: rgb(255 255 255 / 0.34);
+  --ground:
+    linear-gradient(var(--pane-light), transparent 45%),
+    linear-gradient(var(--pane), var(--pane)),
     radial-gradient(circle 46vmin at 96% 2%, var(--dot-m), transparent),
     radial-gradient(circle 52vmin at -4% 20%, var(--dot-r), transparent),
     radial-gradient(circle 54vmin at 104% 64%, var(--dot-i), transparent),
-    radial-gradient(circle 58vmin at 4% 102%, var(--dot-t), transparent);
-}
-/* The glass has no edge and no shadow of its own, only a little light from above */
-#app:has(> .home)::after { background: linear-gradient(var(--pane-light), transparent 45%), var(--pane); -webkit-backdrop-filter: blur(18px) saturate(1.25); backdrop-filter: blur(18px) saturate(1.25); }
-:root[data-effects='off'] #app:has(> .home)::after, :root[data-glass='off'] #app:has(> .home)::after { background: var(--table); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    radial-gradient(circle 58vmin at 4% 102%, var(--dot-t), transparent); }
+:root[data-theme='dark'] { --dot-0: #1E303D; --dot-m: #C48315; --dot-r: #B7467D; --dot-t: #0A9285; --dot-i: #676CE7; --pane: rgb(33 47 58 / 0.36); --pane-light: rgb(255 255 255 / 0.07); }
+#app::before { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--ground) var(--dot-0); transition: opacity var(--move) ease; will-change: opacity; }
+/* At the table the cards come first, so the dots step back */
+#app:has(> .table)::before { opacity: 0.45; }
+:root[data-effects='off'] #app::before { display: none; }
 
 /* ─── Home ─── fields of colour, the first one leads */
 .home { position: relative; min-height: 100vh; min-height: 100dvh; padding: 8px 20px 10px; }
@@ -240,7 +243,7 @@ body:has(#app > .home) { background: transparent; }
 .preset.is-on .preset__pick { font-weight: 600; }
 .preset--save { padding: 0 2px 0 6px; border: 0; background: none; box-shadow: none; color: var(--t-marigold); font-size: 15px; font-weight: 600; white-space: nowrap; }
 
-.setup__start { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; margin: auto -20px -20px; padding: 14px 20px calc(16px + env(safe-area-inset-bottom)); background: var(--table); box-shadow: 0 -1px 0 var(--hair); }
+.setup__start { position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: column; margin: auto -20px -20px; padding: 14px 20px calc(16px + env(safe-area-inset-bottom)); background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: 0 -1px 0 var(--hair); }
 .setup__start .btn { min-height: 56px; font-size: 17px; }
 .setup__note { margin: 0 0 10px; color: var(--t-rani); font-size: 14px; text-align: center; }
 .about { margin: 0 0 24px; color: var(--muted); font-size: 13px; line-height: 1.6; }
@@ -427,7 +430,8 @@ body:has(#app > .home) { background: transparent; }
 /* ─── The end of a round (result.ts) ─── the winning card opens, and becomes a picture over a quiet ground */
 .overlay--results { --sky-min: 190px; display: block; transition: opacity var(--panel-out) ease; }
 @media (max-height: 600px) { .overlay--results { --sky-min: 156px; } }
-.overlay--results::before { background: var(--table); }
+.overlay--results::before { background: var(--ground) var(--dot-0); }
+:root[data-effects='off'] .overlay--results::before { background: var(--table); }
 .overlay--results.is-leaving { opacity: 0; }
 .place-marigold { --place: var(--place-marigold); --place2: var(--place2-marigold); --a: var(--marigold); --b: var(--mid-marigold); }
 .place-rani { --place: var(--place-rani); --place2: var(--place2-rani); --a: var(--rani); --b: var(--mid-rani); }
@@ -451,14 +455,16 @@ body:has(#app > .home) { background: transparent; }
 .result__winners[data-count='2'] .result__winner + .result__winner { margin-left: calc(var(--size) * -0.09); }
 .result__winners[data-count='2'] ~ .result__card, .result__sky:has([data-count='2']) .result__card { left: calc(50% + var(--size) * 0.23); }
 /* The ground · a line of its own colour, and quieter under it until it's the table again */
-.result__ground { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; border-top: 5px solid var(--place); background-color: var(--table); background-image: linear-gradient(var(--place2), var(--table) 78%); }
+.result__ground { position: relative; flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; border-top: 5px solid var(--place); background: linear-gradient(var(--place2), transparent 78%), var(--ground) 0 100% / 100vw 100vh var(--dot-0); }
+:root[data-effects='off'] .result__ground { background: linear-gradient(var(--place2), var(--table) 78%); }
 .result__body { flex: 1 1 auto; display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 520px; min-height: 0; margin: 0 auto; padding: 20px 20px calc(16px + env(safe-area-inset-bottom)); }
 .result__head { flex: none; }
 .result__head .sheet__title { margin: 0; font-size: clamp(26px, 8.7vw, 34px); overflow-wrap: anywhere; }
 .result-how { margin: 4px 0 0; color: var(--soft-ink); font-size: 16px; line-height: 1.4; }
-.result__next { flex: none; display: flex; flex-direction: row-reverse; flex-wrap: wrap; gap: 4px 10px; margin-top: auto; }
+.result__next { flex: none; display: flex; flex-direction: row-reverse; flex-wrap: wrap; gap: 10px; margin-top: auto; }
+/* A button is never narrower than its words · what doesn't fit beside the main one goes to the next line */
 .result__next .btn--primary { flex: 1 1 60%; }
-.result__next .btn:not(.btn--primary) { flex: 1 1 0; min-width: 96px; padding: 0 12px; color: var(--ink); white-space: nowrap; }
+.result__next .btn:not(.btn--primary) { flex: 1 0 auto; max-width: 100%; padding: 0 14px; color: var(--ink); }
 .result__next .waiting, .result__next .daily-result { flex: 1 0 100%; }
 .grand-tag { display: inline-flex; align-items: center; gap: 7px; color: var(--t-marigold); font-size: 15px; font-weight: 600; }
 .grand-tag svg { width: 17px; height: 17px; }

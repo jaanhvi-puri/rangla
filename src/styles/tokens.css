@@ -98,6 +98,12 @@
   --glass-blur: blur(18px) saturate(1.4);
   --glass-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 14px 34px rgba(60, 48, 30, 0.2);
 
+  /* A button that is off, and the two edges round a card you picked · one of the two always stands out, on a light card and on a night card */
+  --off: #E9E4DA;
+  --off-ink: #8B857A;
+  --edge-in: #FBF6EC;
+  --edge-out: #17152B;
+
   /* Text boxes sit a little below the page */
   --field-in: inset 0 2px 4px rgba(60, 48, 30, 0.14);
   --thumb: rgba(23, 21, 43, 0.28);
@@ -164,6 +170,10 @@
   --t-teal: #2BB5A5;
   --t-indigo: #9296EC;
   --raised: #2E404D;
+  --off: #24333F;
+  --off-ink: #84929A;
+  --edge-in: #17152B;
+  --edge-out: #FBF6EC;
   --lit-indigo: #9296EC;
   --unlit-indigo: #3A4080;
   --well: rgba(0, 0, 0, 0.2);
