@@ -1,26 +1,20 @@
 import { COLOURS, type Colour } from '../engine/cards'
 import { reducedMotion } from './dom'
-import { HILL_BACK, HILL_FRONT, MOON, PETALS, SUN_RAYS } from './place-shapes'
+import { BIG_PIECES } from './card-art'
 
 // The place · Rangla's four colours are a sun, a lotus, hills and a moon, so the table is somewhere
-// and the colour in play decides what stands behind the piles. They're the shapes from the cards, cuts and lines
-// included, and the cuts are what lets each one arrive its own way: the sun comes up turning, the lotus opens petal
-// by petal, the hills slide in one behind the other, and the moon unrolls from its lower horn.
+// and the colour in play decides what stands behind the piles. They're the pictures from the cards, and they come in
+// pieces, so each one arrives its own way: the sun comes up turning, the lotus opens petal by petal,
+// the hills slide in one behind the other, and the moon turns to the light.
 // All of it is transitions on transform and opacity (see .scene in table.css), so a second colour change
 // halfway through simply turns round from where things are.
 
-// How far each piece turns to reach its place
-const OPEN = [-66, -34, 0, 34, 66]
-const UNROLL = [-28, -64, -100]
+const PETAL_TURN = [75, -75, 50, -50, 25, -25, 0]
+const PIECES = Object.fromEntries(
+  COLOURS.map((c) => [c, BIG_PIECES[c].map((p, i) => `<g class="big__${p.cls} big__${p.cls}--${i}"${p.cls === 'petal' ? ` style="--turn: ${PETAL_TURN[i]}deg"` : ''}>${p.svg}</g>`).join('')]),
+) as Record<Colour, string>
 
-const PIECES: Record<Colour, string> = {
-  marigold: `<path class="big__rays" d="${SUN_RAYS}"/><circle cx="50" cy="50" r="31"/>`,
-  rani: PETALS.map((d, i) => `<path class="big__petal" style="--turn: ${-OPEN[i]}deg" d="${d}"/>`).join(''),
-  teal: `<path class="big__hill big__hill--back" d="${HILL_BACK}"/><path class="big__hill big__hill--front" d="${HILL_FRONT}"/>`,
-  indigo: MOON.map((d, i) => `<path class="big__phase" style="--turn: ${UNROLL[i]}deg" d="${d}"/>`).join(''),
-}
-
-// One of the four at any size · takes its colour from CSS
+// One of the four at any size · takes its colours from CSS
 export const bigShapeHTML = (colour: Colour, className = ''): string =>
   `<svg class="big big--${colour} ${className}" viewBox="0 0 100 100" aria-hidden="true">${PIECES[colour]}</svg>`
 

@@ -1,7 +1,8 @@
 import type { Colour } from '../engine/cards'
+import { wordmark } from './logo'
 import { bigShapeHTML } from './scene'
 
-// Home · fields of colour, each with its own card shape running off the edge. The first one is the way in most
+// Home · fields of colour, each with its picture from the cards running off the edge. The first one is the way in most
 // people want, so it's twice as wide and the only one in full Haldi. The rest take the quiet colours of the table
 
 export interface HomeParts {
@@ -33,13 +34,13 @@ export function homeHTML(p: HomeParts): string {
   const list = tilesFor(p)
   return `
     <div class="home__brand">
-      <h1 class="home__name" data-act="name">rangla</h1>
+      <h1 class="home__name" data-act="name">${wordmark()}</h1>
       <p class="home__tag">A colourful card game for friends</p>
     </div>
     ${p.rejoin}
     <div class="tiles" data-count="${list.length}">
       ${list
-        .map((t, i) => `<button class="tile tile--${t.colour} ${i === 0 ? 'is-lead' : ''}" data-act="${t.act}">${bigShapeHTML(t.colour, 'tile__shape')}<span class="tile__label">${t.label}${t.note ? `<small>${t.note}</small>` : ''}</span></button>`)
+        .map((t, i) => `<button class="tile tile--${t.colour} lift ${i === 0 ? 'is-lead' : ''}" data-act="${t.act}"><span class="lift__shade"></span><span class="lift__face">${bigShapeHTML(t.colour, 'tile__shape')}<span class="tile__label">${t.label}${t.note ? `<small>${t.note}</small>` : ''}</span></span></button>`)
         .join('')}
     </div>
     <div data-install></div>

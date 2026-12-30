@@ -1,11 +1,10 @@
 import { JODI_SIZES, type Rules } from '../engine/rules'
 import { audio } from './audio'
-import { avatarHTML } from './avatar'
+import { avatarHTML, lookCode, parseLook, pickAvatars, type Face } from './avatar'
 import { closeSheet } from './anim'
 import { openHowTo, ruleEntry } from './howto'
 import { homeHTML } from './home'
-import { colourShapeSVG } from './shapes'
-import { COLOURS } from '../engine/cards'
+import { tiltBoxes } from './tilt'
 import { openLookSheet } from './look'
 import { $, el, esc } from './dom'
 import { prefs, savePrefs, type Settings } from './storage'
@@ -42,12 +41,12 @@ const CROSS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 // "Meera's room · ABC234" · back into a room game that may still be going
 function rejoinHTML(record: RejoinRecord): string {
   return `
-    <div class="rejoin">
+    <div class="rejoin lift"><span class="lift__shade"></span><div class="lift__face">
       ${avatarHTML(record.hostAvatar)}
       <span class="rejoin__text">${esc(record.hostName)}’s room · ${esc(record.code)}<span>Your game may still be going</span></span>
       <button class="btn rejoin__go" data-act="rejoin">Rejoin</button>
       <button class="rejoin__x" data-act="rejoin-no" aria-label="Forget this room">${CROSS}</button>
-    </div>`
+    </div></div>`
 }
 
 // Under today's deal · how it went once it's played, or the streak it would keep going
@@ -163,6 +162,8 @@ export function homeScreen(actions: HomeActions): Screen {
   paintInstall()
   window.addEventListener('rangla-installable', paintInstall)
 
+  tiltBoxes(root)
+
   let nameTaps = 0
   let tapTimer: ReturnType<typeof setTimeout> | null = null
 
@@ -260,6 +261,16 @@ export const BOT_SKILL: Option[] = [
   { value: 'hard', label: 'Hard' },
 ]
 
+// Who you'll play against · picked once and kept, so the ones you see here are the ones at the table.
+// Their mood shows how well they play
+const MOOD: Record<string, Face[]> = { easy: ['sleepy', 'happy', 'wow'], medium: ['smile', 'grin', 'wink'], hard: ['cool', 'cheeky', 'cool'] }
+let bots: string[] = []
+export function soloBots(count: number): string[] {
+  if (!bots.length || bots.slice(0, count).includes(prefs.avatar)) bots = pickAvatars(9, [prefs.avatar])
+  const moods = MOOD[prefs.rules.botLevel] ?? MOOD.medium
+  return bots.slice(0, count).map((code, i) => lookCode({ ...parseLook(code)!, face: moods[i % moods.length] }))
+}
+
 export function soloSetupScreen(actions: { back: () => void; start: () => void }): Screen {
   const r = prefs.rules
   const rule = (key: keyof Rules) => String(r[key])
@@ -277,8 +288,6 @@ export function soloSetupScreen(actions: { back: () => void; start: () => void }
           <button class="step" data-act="more" aria-label="More bots">+</button>
         </div>
         <div class="who__seats" data-who aria-hidden="true">
-          <span class="who__seat is-in">${avatarHTML(prefs.avatar)}</span>
-          ${Array.from({ length: 9 }, (_, i) => `<span class="who__seat who__seat--${COLOURS[i % 4]}">${colourShapeSVG(COLOURS[i % 4])}</span>`).join('')}
         </div>
       </section>
       <section class="group">
@@ -300,7 +309,16 @@ export function soloSetupScreen(actions: { back: () => void; start: () => void }
   const paintBots = () => {
     bots.textContent = String(prefs.botCount)
     $(root, '[data-bots-word]').textContent = prefs.botCount === 1 ? 'bot and you' : 'bots and you'
-    root.querySelectorAll('.who__seat').forEach((seat, i) => seat.classList.toggle('is-in', i <= prefs.botCount))
+    const seats = $(root, '[data-who]')
+    seats.style.setProperty('--pic', prefs.botCount > 6 ? '44px' : '58px')
+    const all = [prefs.avatar, ...soloBots(prefs.botCount)]
+    // Only what's new comes in · the others just change their mood
+    all.forEach((code, i) => {
+      const seat = seats.children[i] ?? seats.appendChild(el(`<span class="who__seat ${seats.dataset.ready ? 'is-new' : ''}"></span>`))
+      if ((seat as HTMLElement).dataset.code !== code) { seat.innerHTML = avatarHTML(code); (seat as HTMLElement).dataset.code = code }
+    })
+    while (seats.children.length > all.length) seats.lastElementChild!.remove()
+    seats.dataset.ready = 'yes'
     $(root, '[data-act="less"]').toggleAttribute('disabled', prefs.botCount === 1)
     $(root, '[data-act="more"]').toggleAttribute('disabled', prefs.botCount === 9)
   }
@@ -327,12 +345,23 @@ export function soloSetupScreen(actions: { back: () => void; start: () => void }
   })
 
   bindRules(root, prefs.rules, () => {
+    paintBots()
     savePrefs()
     checkJodi()
   })
   checkJodi()
 
   return { root }
+}
+
+// The longer lists stay folded, and say what's on. So the whole setup fits on about one screen
+const CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+const fold = (key: string, title: string) => `<details class="fold" data-fold="${key}"><summary><span class="fold__text"><span class="fold__title">${title}</span><span class="fold__on" data-on></span></span>${CHEVRON}</summary>`
+const OWN: [keyof Rules, string][] = [['holi', 'Holi cards'], ['rangoli', 'Rangoli run'], ['pairs', 'Pairs'], ['jodi', 'Jodi'], ['fastTable', 'Fast table'], ['daya', 'Daya']]
+const HOUSE: [keyof Rules, string][] = [['stacking', 'Stacking'], ['lastCardPenalty', `${CALL} call`], ['playAfterDraw', 'Play what you draw'], ['drawUntilPlayable', 'Draw until you can play'], ['sevenZero', '7 swaps · 0 passes'], ['jumpIn', 'Jump-in'], ['wild4Challenge', 'Challenge a +4']]
+function onNow(rules: Rules, list: [keyof Rules, string][]): string {
+  const on = list.filter(([key]) => rules[key] && rules[key] !== 'off').map(([key, name]) => (key === 'daya' ? `Daya at ${rules.daya}` : name))
+  return on.length ? on.join(', ') : 'All off'
 }
 
 // The house rules list · shared by the solo setup and the room lobby
@@ -357,7 +386,7 @@ export function rulesHTML(r: Rules): string {
         ], rule('turnTimer'))}
       </section>
 
-      <h2 class="group__title">Rangla’s own</h2>
+      ${fold('own', 'Rangla’s own')}
       <section class="group group--pictures">
         ${toggle('data-rule', 'holi', 'Holi cards', 'Adds 4 Holi wilds · everyone passes a card on', r.holi, picture('holi'))}
         ${toggle('data-rule', 'rangoli', 'Rangoli run', '3 or more same-colour numbers in a row, at once', r.rangoli, picture('rangoli'))}
@@ -372,7 +401,8 @@ export function rulesHTML(r: Rules): string {
         ], rule('daya'), 'Hold this many cards and you’re out', picture('daya'))}
       </section>
 
-      <h2 class="group__title">House rules</h2>
+      </details>
+      ${fold('house', 'House rules')}
       <section class="group">
         ${choice('data-rule', 'stacking', 'Stacking', [
           { value: 'off', label: 'Off' },
@@ -386,6 +416,7 @@ export function rulesHTML(r: Rules): string {
         ${toggle('data-rule', 'jumpIn', 'Jump-in', 'Play an identical card out of turn', r.jumpIn)}
         ${toggle('data-rule', 'wild4Challenge', 'Challenge a +4', 'Call a bluff when someone could have matched the colour', r.wild4Challenge)}
       </section>
+      </details>
 `
 }
 
@@ -397,6 +428,10 @@ export function bindRules(root: HTMLElement, rules: Rules, onChange: () => void)
   const sync = () => {
     target?.classList.toggle('is-hidden', rules.mode !== 'points')
     timer?.classList.toggle('is-hidden', rules.fastTable)
+    for (const [key, list] of [['own', OWN], ['house', HOUSE]] as const) {
+      const line = root.querySelector(`[data-fold="${key}"] [data-on]`)
+      if (line) line.textContent = onNow(rules, list)
+    }
   }
   sync()
 

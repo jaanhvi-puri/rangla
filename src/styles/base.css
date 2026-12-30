@@ -62,12 +62,7 @@ button {
   gap: 8px;
 }
 
-.splash__name {
-  margin: 0;
-  font-size: 40px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-}
+.splash__name { width: 220px; margin: 0; line-height: 0; }
 
 .splash__note {
   margin: 0;

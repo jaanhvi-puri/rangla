@@ -11,3 +11,6 @@ Third-party components:
 · Trystero · MIT License · https://github.com/dmotz/trystero
 · Capacitor · MIT License · https://github.com/ionic-team/capacitor
 · Workbox · MIT License · https://github.com/GoogleChrome/workbox
+
+Card sounds: "Casino Audio" by Kenney (www.kenney.nl), Creative Commons Zero (CC0 1.0).
+Edited: low thump and silence removed, volume evened out, saved as MP3. See src/sounds/LICENSE-kenney.txt.

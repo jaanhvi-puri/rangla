@@ -13,6 +13,8 @@ export interface Settings {
   music: boolean
   soundVolume: number
   musicVolume: number
+  // Saved with the volumes since 0.12.0 · without it, a volume that still stands on the old default goes down to the new one
+  quiet: boolean
   animations: boolean
   effects: boolean
   botSpeed: BotSpeed
@@ -41,8 +43,9 @@ export const DEFAULT_SETTINGS: Settings = {
   theme: 'system',
   sound: true,
   music: true,
-  soundVolume: 0.7,
-  musicVolume: 0.35,
+  soundVolume: 0.3,
+  musicVolume: 0.15,
+  quiet: true,
   animations: true,
   effects: true,
   botSpeed: 'normal',
@@ -85,8 +88,10 @@ function sanitizeSettings(input: unknown): Settings {
   const oneOf = <T>(value: unknown, options: readonly T[], fallback: T): T =>
     options.includes(value as T) ? (value as T) : fallback
   const bool = (key: keyof Settings) => (typeof raw[key] === 'boolean' ? (raw[key] as boolean) : (DEFAULT_SETTINGS[key] as boolean))
-  const level = (key: 'soundVolume' | 'musicVolume') => {
+  // The defaults were 0.7 and 0.35 until 0.11.0 · a volume the player has set is never touched
+  const level = (key: 'soundVolume' | 'musicVolume', old: number) => {
     const value = Number(raw[key])
+    if (raw.quiet !== true && value === old) return DEFAULT_SETTINGS[key]
     return Number.isFinite(value) && value >= 0 && value <= 1 ? value : DEFAULT_SETTINGS[key]
   }
 
@@ -94,8 +99,9 @@ function sanitizeSettings(input: unknown): Settings {
     theme: oneOf(raw.theme, ['system', 'light', 'dark'] as const, DEFAULT_SETTINGS.theme),
     sound: bool('sound'),
     music: bool('music'),
-    soundVolume: level('soundVolume'),
-    musicVolume: level('musicVolume'),
+    soundVolume: level('soundVolume', 0.7),
+    musicVolume: level('musicVolume', 0.35),
+    quiet: true,
     animations: bool('animations'),
     effects: bool('effects'),
     botSpeed: oneOf(raw.botSpeed, ['relaxed', 'normal', 'fast'] as const, DEFAULT_SETTINGS.botSpeed),

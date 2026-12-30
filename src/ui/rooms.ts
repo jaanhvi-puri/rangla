@@ -2,7 +2,8 @@ import qrcode from 'qrcode-generator'
 import { JODI_SIZES, type Rules } from '../engine/rules'
 import { MAX_SEATS, cleanRoomCode, type LobbyState } from '../net/protocol'
 import type { ClientStatus } from '../net/room-client'
-import { avatarHTML } from './avatar'
+import { standingHTML } from './avatar'
+import { moonSVG } from './card-art'
 import { $, el, esc } from './dom'
 import { BACK, bindRules, BOT_SKILL, choice, PENCIL, rulesHTML, type Screen } from './screens'
 import { openLookSheet } from './look'
@@ -174,7 +175,7 @@ export class LobbyScreen implements Screen {
 
         <div data-status></div>
 
-        <h2 class="group__title" data-count hidden>Players</h2>
+        <h2 class="group__title party__title" data-count hidden>Players</h2>
         <section class="party" data-seats></section>
 
         <div data-rules></div>
@@ -209,16 +210,17 @@ export class LobbyScreen implements Screen {
 
     const count = $(this.root, '[data-count]')
     count.hidden = false
-    count.textContent = `At the table · ${lobby.seats.length} of ${MAX_SEATS}`
+    // The moon fills as the room does
+    count.innerHTML = `${moonSVG(Math.round(((lobby.seats.length - 1) / (MAX_SEATS - 1)) * 9))}<span>At the table · ${lobby.seats.length} of ${MAX_SEATS}</span>`
     const row = (s: LobbyState['seats'][number]) => {
-        const tags = [s.isHost ? 'Host' : '', s.id === me ? 'You' : '', s.isBot ? 'Bot' : '', !s.connected && !s.isBot ? 'Reconnecting' : ''].filter(Boolean)
+        const tags = [s.isHost ? 'Host' : '', s.id === me ? 'You' : '', s.isBot ? 'Bot' : '', !s.connected && !s.isBot ? 'Away' : ''].filter(Boolean)
         const removable = host && !s.isHost
         const mine = s.id === me
         return `
-          <div class="player ${jodi && host ? 'player--movable' : ''} ${this.known.size && !this.known.has(s.id) ? 'is-new' : ''}" ${jodi && host ? `data-move="${s.id}" role="button" tabindex="0" aria-label="Move ${esc(s.name)} to the next jodi"` : ''}>
+          <div class="player ${jodi && host ? 'player--movable' : ''} ${this.known.size && !this.known.has(s.id) ? 'is-new' : ''} ${!s.connected && !s.isBot ? 'is-away' : ''}" ${jodi && host ? `data-move="${s.id}" role="button" tabindex="0" aria-label="Move ${esc(s.name)} to the next jodi"` : ''}>
             ${mine
-              ? `<button class="player__avatar player__avatar--me" data-act="look" aria-label="Change your look">${avatarHTML(s.avatar)}<span class="avatar-edit__badge">${PENCIL}</span></button>`
-              : `<span class="player__avatar">${avatarHTML(s.avatar)}</span>`}
+              ? `<button class="player__avatar player__avatar--me" data-act="look" aria-label="Change your look">${standingHTML(s.avatar)}<span class="avatar-edit__badge">${PENCIL}</span></button>`
+              : `<span class="player__avatar">${standingHTML(s.avatar)}</span>`}
             <span class="player__who">${
               mine
                 ? `<button class="player__name player__name--me" data-act="look" aria-label="Change your name">${esc(s.name)}</button>`

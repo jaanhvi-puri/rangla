@@ -1,8 +1,8 @@
 import type { Card, Colour } from '../engine/cards'
+import { BIG_PIECES } from './card-art'
 import { cardHTML } from './cards'
 import { el, reducedMotion } from './dom'
 import { EASE, motion } from './motion'
-import { HILL_BACK, HILL_FRONT, MOON, PETALS, SUN_RAYS } from './place-shapes'
 import { prefs } from './storage'
 
 // The end of a round · one short moment round the winning card, and the table stays as it is.
@@ -60,23 +60,16 @@ function placeIn(host: HTMLElement, target: HTMLElement) {
 // The winning card moves to the middle, and its own shape opens once from behind it, in full colour.
 // It stands where the big quiet one already is, so nothing else on the table has to change
 
-// [the piece, where it turns round, where it starts]
-type Piece = [svg: string, origin: string, from: string]
-const OPENS: Record<Colour, Piece[]> = {
-  marigold: [
-    [`<path d="${SUN_RAYS}"/>`, '50% 50%', 'rotate(-80deg) scale(0.5)'],
-    ['<circle cx="50" cy="50" r="31"/>', '50% 50%', 'scale(0.6)'],
-  ],
+// Where each piece turns round, and where it starts
+const START: Record<Colour, [origin: string, from: string][]> = {
+  marigold: [['50% 50%', 'rotate(-80deg) scale(0.5)'], ['50% 50%', 'scale(0.6)']],
   // The outer petals first, so the middle one opens last and lies on top
-  rani: [0, 4, 1, 3, 2].map((i) => [`<path d="${PETALS[i]}"/>`, '50% 86%', `rotate(${[66, 34, 0, -34, -66][i]}deg) scale(0.5)`]),
-  teal: [
-    [`<path d="${HILL_BACK}"/>`, '50% 96%', 'translate(-6%, 86%)'],
-    [`<path d="${HILL_FRONT}"/>`, '50% 96%', 'translate(6%, 62%)'],
-  ],
-  indigo: MOON.map((d, i) => [`<path d="${d}"/>`, '50% 50%', `rotate(${[-40, -90, -140][i]}deg) scale(0.7)`]),
+  rani: [75, -75, 50, -50, 25, -25, 0].map((a) => ['50% 88%', `rotate(${a}deg) scale(0.5)`]),
+  teal: [['50% 96%', 'translate(-6%, 86%)'], ['50% 96%', 'translate(6%, 62%)']],
+  indigo: [['50% 50%', 'scale(0.7)'], ['50% 50%', 'rotate(-120deg) scale(0.7)']],
 }
 // How far each shape reaches past its own box at the bottom, so all four stand on the card's lower edge
-const SINK: Record<Colour, number> = { marigold: 0.02, rani: 0.14, teal: 0.04, indigo: 0.02 }
+const SINK: Record<Colour, number> = { marigold: 0.02, rani: 0.12, teal: 0.04, indigo: 0.04 }
 
 function opened({ root, card: won, colour, mine, match }: Finish): HTMLElement | null {
   const piles = root.querySelector<HTMLElement>('.piles')
@@ -96,12 +89,13 @@ function opened({ root, card: won, colour, mine, match }: Finish): HTMLElement |
   Object.assign(shape.style, { width: `${size}px`, height: `${size}px`, left: `${middle - size / 2}px`, top: `${foot - size * (1 - SINK[colour])}px` })
   layer.append(shape)
   const still = reducedMotion()
-  OPENS[colour].forEach(([svg, origin, from], i) => {
-    const piece = el(`<svg class="opens__piece" viewBox="0 0 100 100">${svg}</svg>`)
+  BIG_PIECES[colour].forEach(({ svg }, i) => {
+    const [origin, from] = START[colour][i]
+    const piece = el(`<svg class="opens__piece big" viewBox="0 0 100 100">${svg}</svg>`)
     piece.style.transformOrigin = origin
     shape.append(piece)
     if (still) return
-    const wait = (mine ? 140 : 100) + i * (mine ? 70 : 50)
+    const wait = (mine ? 140 : 100) + i * (colour === 'rani' ? 40 : mine ? 70 : 50)
     piece.animate([{ transform: from }, { transform: 'none' }], { duration: mine ? 900 : 640, delay: wait, easing: mine ? EASE.spring : EASE.out, fill: 'backwards' })
     piece.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, delay: wait, fill: 'backwards' })
   })

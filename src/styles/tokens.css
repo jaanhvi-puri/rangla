@@ -14,7 +14,7 @@
 }
 
 :root {
-  /* Card colours · fill is the cropped shape, ink is the number and index on the dark card */
+  /* The four colours · fill is the picture on a card, ink the same colour for words on the dark table */
   --marigold: #F4A51C;
   --marigold-ink: #F4A51C;
   --rani: #D6336C;
@@ -24,7 +24,26 @@
   --indigo: #5559C0;
   --indigo-ink: #9296EC;
 
-  /* Cards stay dark in both themes */
+  /* The light ground of each card, the ink on it and the quieter colour in its picture · the same in both themes */
+  --paper-marigold: #FFE3A8;
+  --paper-rani: #FFCBDB;
+  --paper-teal: #B5E8DF;
+  --paper-indigo: #D3D5FF;
+  --deep-marigold: #5B2C00;
+  --deep-rani: #66082F;
+  --deep-teal: #04403A;
+  --deep-indigo: #22246B;
+  --mid-marigold: #FFC65A;
+  --mid-rani: #EB7099;
+  --mid-teal: #3FA699;
+  --mid-indigo: #868AE0;
+  /* A big picture on the page · a, b, the shaded side of a hill and the gap between petals */
+  --lit-indigo: #5559C0;
+  --unlit-indigo: #CBCBE4;
+  --s: rgba(4, 47, 42, 0.2);
+  --cut: transparent;
+
+  /* Backs, wilds and small labels are dark in both themes */
   --card: #17152B;
   --card-ghost: #2A2650;
   --cream: #FBF6EC;
@@ -51,6 +70,11 @@
   --t-teal: #0B6A60;
   --t-indigo: #3B3F9E;
 
+  /* The light in the letters of the name */
+  --word-moon: #5559C0;
+  --word-half: #D6336C;
+  --word-sun: #E98E05;
+
   /* Type */
   --font: "IBM Plex Sans", system-ui, sans-serif;
 
@@ -62,6 +86,9 @@
   /* The one main button on a screen · Haldi, solid, with dark text */
   --accent: var(--marigold);
   --on-accent: #17152B;
+  /* Where a choice lies in a track, and small words on a coloured ground */
+  --well: rgba(23, 21, 43, 0.07);
+  --soft-ink: #4F4A42;
   --raised: #FFFDF8;
   --hair: rgba(23, 21, 43, 0.12);
   --lift-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 10px 28px rgba(60, 48, 30, 0.16);
@@ -81,6 +108,11 @@
   --place-rani: #E8B4BF;
   --place-teal: #ACCBC2;
   --place-indigo: #C1BFD8;
+  /* Its quieter half, two thirds of the way */
+  --place2-marigold: #F0DFC0;
+  --place2-rani: #EBCBCE;
+  --place2-teal: #C8D8D0;
+  --place2-indigo: #D4D1DD;
 
   /* Corners · panels, buttons and rows, and the small things inside them */
   --r-panel: 18px;
@@ -132,6 +164,10 @@
   --t-teal: #2BB5A5;
   --t-indigo: #9296EC;
   --raised: #2E404D;
+  --lit-indigo: #9296EC;
+  --unlit-indigo: #3A4080;
+  --well: rgba(0, 0, 0, 0.2);
+  --soft-ink: #C3CCCD;
   --hair: rgba(255, 255, 255, 0.1);
   --lift-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 14px 34px rgba(8, 12, 18, 0.42);
   --glass: rgb(39 55 67 / 0.58);
@@ -139,10 +175,18 @@
   --field-in: inset 0 2px 5px rgba(0, 0, 0, 0.32);
   --thumb: rgba(226, 229, 225, 0.24);
   --thumb-on: rgba(226, 229, 225, 0.42);
+  --word-moon: #9296EC;
+  --word-half: #EC5C8D;
+  --word-sun: #F4A51C;
   --place-marigold: #605231;
   --place-rani: #573049;
   --place-teal: #1C474B;
   --place-indigo: #313C62;
+  /* Its quieter half, two thirds of the way */
+  --place2-marigold: #464335;
+  --place2-rani: #403043;
+  --place2-teal: #1E3D44;
+  --place2-indigo: #2A3751;
 }
 
 /* No glass · where the browser can't blur, with Effects off, and on a phone that proved too slow for it (glass.ts) */

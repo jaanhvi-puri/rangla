@@ -1,52 +1,57 @@
-import { AVATAR_COLOURS, AVATAR_EXTRAS, AVATAR_FACES, AVATAR_SHAPES, lookCode, lookHTML, parseLook, type Look } from './avatar'
+import { animalName, AVATAR_COLOURS, AVATAR_EXTRAS, AVATAR_FACES, AVATAR_SHAPES, lookCode, lookHTML, parseLook, standingHTML, type Look } from './avatar'
 import { closeSheet } from './anim'
-import { el, esc } from './dom'
+import { $, el, esc } from './dom'
 
 const ROWS: { key: keyof Look; title: string; options: readonly string[] }[] = [
-  { key: 'shape', title: 'Shape', options: AVATAR_SHAPES },
+  { key: 'shape', title: 'Who you are', options: AVATAR_SHAPES },
   { key: 'colour', title: 'Colour', options: Object.keys(AVATAR_COLOURS) },
-  { key: 'face', title: 'Face', options: AVATAR_FACES },
-  { key: 'extra', title: 'Extra', options: AVATAR_EXTRAS },
+  { key: 'face', title: 'Mood', options: AVATAR_FACES },
+  { key: 'extra', title: 'Wears', options: AVATAR_EXTRAS },
 ]
 
 const LABELS: Record<string, string> = {
   none: 'Nothing', party: 'Party hat', headphones: 'Headphones', moustache: 'Moustache',
 }
-const label = (value: string) => LABELS[value] ?? value[0].toUpperCase() + value.slice(1)
+const label = (value: string) => ((AVATAR_SHAPES as readonly string[]).includes(value) ? animalName(value as Look['shape']) : null) ?? LABELS[value] ?? value[0].toUpperCase() + value.slice(1)
 
 const pick = <T>(list: readonly T[]): T => list[Math.floor(Math.random() * list.length)]
 
-// "Your look" · pick a shape, colour, face and extra, with a big live preview · in a lobby, your name too
+// "Your look" · pick who you are, a colour, a mood and something to wear, with a big live preview · in a lobby, your name too
 export function openLookSheet(current: string, onDone: (code: string, name?: string) => void, name?: string): void {
   let look: Look = parseLook(current) ?? { shape: 'circle', colour: 'indigo', face: 'smile', extra: 'none' }
 
   const sheet = el(`
     <div class="overlay" role="dialog" aria-modal="true" aria-label="Your look">
       <div class="sheet sheet--solid look">
-        <div class="look__head">
-          <h2 class="sheet__title">Your look</h2>
-          <button class="btn btn--ghost btn--small" data-shuffle>Shuffle</button>
+        <div class="look__top">
+          <div class="look__head">
+            <h2 class="sheet__title">Your look</h2>
+            <button class="btn btn--ghost btn--small" data-shuffle>Shuffle</button>
+          </div>
+          <div class="look__preview" data-preview></div>
         </div>
-        <div class="look__preview" data-preview></div>
-        ${name !== undefined ? `<label class="look__name"><span class="look__title">Name</span><input class="field__input" data-name maxlength="16" autocomplete="nickname" placeholder="Your name" value="${esc(name)}" /></label>` : ''}
-        <div data-rows></div>
-        <button class="btn btn--primary" data-done>Done</button>
+        <div class="look__body"><div>${name !== undefined ? `<label class="look__name"><span class="look__title">Name</span><input class="field__input" data-name maxlength="16" autocomplete="nickname" placeholder="Your name" value="${esc(name)}" /></label>` : ''}
+<div data-rows="shape colour"></div></div><div data-rows="face extra"></div></div>
+        <div class="look__foot"><button class="btn btn--primary" data-done>Done</button></div>
       </div>
     </div>`)
 
   const render = () => {
-    sheet.querySelector('[data-preview]')!.innerHTML = lookHTML(look)
-    sheet.querySelector('[data-rows]')!.innerHTML = ROWS.map(({ key, title, options }) => `
-      <h3 class="look__title">${title}</h3>
-      <div class="look__row" role="radiogroup" aria-label="${title}">
+    sheet.querySelector('[data-preview]')!.innerHTML = `<span class="look__big">${standingHTML(lookCode(look))}</span><span class="look__there">${lookHTML(look)}<span>At the table</span></span>`
+    // The one you pressed stays the one the keyboard is on
+    const at = document.activeElement?.closest<HTMLElement>('[data-key]')?.dataset
+    for (const part of sheet.querySelectorAll<HTMLElement>('[data-rows]')) part.innerHTML = ROWS.filter(({ key }) => part.dataset.rows!.includes(key)).map(({ key, title, options }) => `
+      <h3 class="look__title">${title}<b>${label(look[key])}</b></h3>
+      <div class="look__row look__row--${key}" role="radiogroup" aria-label="${title}">
         ${options.map((value) => {
           const on = look[key] === value
           const thumb = key === 'colour'
             ? `<span class="look__swatch" style="background:${AVATAR_COLOURS[value as keyof typeof AVATAR_COLOURS]}"></span>`
-            : lookHTML({ ...look, [key]: value } as Look)
-          return `<button class="look__option ${on ? 'is-on' : ''}" role="radio" aria-checked="${on}" aria-label="${label(value)}" title="${label(value)}" data-key="${key}" data-value="${value}">${thumb}</button>`
+            : lookHTML({ ...look, [key]: value } as Look, '', key === 'face')
+          return `<button class="look__option ${on ? 'is-on' : ''}" role="radio" aria-checked="${on}" aria-label="${label(value)}" title="${label(value)}" data-key="${key}" data-value="${value}">${thumb}${key === 'shape' ? `<span>${label(value)}</span>` : ''}</button>`
         }).join('')}
       </div>`).join('')
+    if (at) $(sheet, `[data-key="${at.key}"][data-value="${at.value}"]`)?.focus({ preventScroll: true })
   }
 
   const close = (save: boolean) => {

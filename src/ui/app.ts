@@ -15,10 +15,9 @@ import { audio } from './audio'
 import { pickAvatars } from './avatar'
 import { cardHTML } from './cards'
 import { openMotionPanel } from './motion'
-import { installShapeMasks } from './shapes'
 import { registerServiceWorker, setupBackButton, shareBase } from './native'
 import { watchGlass } from './glass'
-import { homeScreen, settingsScreen, soloSetupScreen, type Screen } from './screens'
+import { homeScreen, settingsScreen, soloBots, soloSetupScreen, type Screen } from './screens'
 import { clearSavedGame, loadSavedGame, prefs, saveGame, savePrefs } from './storage'
 import { friendsScreen, LobbyScreen, roomLink } from './rooms'
 import { dealDuration, speedFactor, TableScreen } from './table'
@@ -29,7 +28,6 @@ const BOT_NAMES = ['Aarav', 'Meera', 'Kabir', 'Zoya', 'Dev', 'Isha', 'Neel', 'Ta
 // Swaps one screen for the next and tidies up after the old one
 export function startApp(root: HTMLElement): void {
   applyTheme()
-  installShapeMasks()
   watchGlass()
   void setupBackButton(root)
   void registerServiceWorker()
@@ -136,7 +134,8 @@ export function startApp(root: HTMLElement): void {
   }
 
   const play = () => {
-    const avatars = pickAvatars(prefs.botCount, [prefs.avatar])
+    // The same bots you saw in the solo setup
+    const avatars = soloBots(prefs.botCount)
     const seats: Seat[] = [
       { id: 'me', name: prefs.name, avatar: prefs.avatar },
       ...BOT_NAMES.slice(0, prefs.botCount).map((name, i) => ({ id: `bot${i + 1}`, name, avatar: avatars[i], isBot: true })),

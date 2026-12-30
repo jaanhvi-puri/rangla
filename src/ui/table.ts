@@ -17,10 +17,12 @@ import { EASE, motion } from './motion'
 import { nudgeScene, sceneHTML, setScene } from './scene'
 import { colourShapeSVG } from './shapes'
 import { buzz, keepAwake } from './native'
+import { arrive, settleSky, skyHTML } from './result'
 import { reactionHTML } from './reactions'
 import { PHRASES, REACTION_COOLDOWN, REACTION_TEXT, REACTIONS, type Reaction } from '../game/reactions'
 import { audio } from './audio'
-import { avatarHTML } from './avatar'
+import { SLIDE_IN } from './sfx'
+import { avatarHTML, standingHTML } from './avatar'
 import { backHTML, cardHTML, COLOUR_NAME, shapeHTML } from './cards'
 import { $, el, esc, reducedMotion } from './dom'
 import { GEAR, settingsPanel, type Screen } from './screens'
@@ -1423,16 +1425,20 @@ export class TableScreen implements Screen {
         })
       : view.players.map((p) => ({ win: p.id === view.winner, score: match.scores[p.id] ?? 0, who: `${avatarHTML(p.avatar)}${esc(p.id === this.me ? 'You' : p.name)}` }))
 
-    const scores = points
-      ? `<ol class="scores">${rows
-          .sort((a, b) => b.score - a.score)
-          .map((r) => `<li class="${r.win ? 'is-winner' : ''}"><span class="choice__who">${r.who}</span><span>${r.score}${r.win ? ` <em>+${match.lastRoundPoints}</em>` : ''}</span></li>`)
-          .join('')}</ol>`
+    // A single round has no scores, so the rows say who came close
+    const left = view.jodi
+      ? []
+      : view.players.filter((p) => p.id !== view.winner).sort((a, b) => a.count - b.count).map((p) => ({ win: false, who: `${avatarHTML(p.avatar)}${esc(p.id === this.me ? 'You' : p.name)}`, what: p.out ? 'Out' : `${p.count} ${p.count === 1 ? 'card' : 'cards'}` }))
+    const list = points
+      ? rows.sort((a, b) => b.score - a.score).map((r) => ({ win: r.win, who: r.who, what: `${r.win ? `<em>+${match.lastRoundPoints}</em> ` : ''}${r.score}` }))
+      : left
+    const scores = list.length
+      ? `<ol class="scores ${list.length > 5 && !view.jodi ? 'scores--two' : ''}" style="--rows: ${Math.ceil(list.length / 2)}">${list.map((r) => `<li class="${r.win ? 'is-winner' : ''}"><span class="choice__who">${r.who.replace(/(<\/svg>|<\/span>)([^<]+)$/, '$1<span class="scores__name">$2</span>')}</span><span class="scores__what">${r.what}</span></li>`).join('')}</ol>`
       : ''
 
     // A Jodi win shows both partners, and how the round ended
-    const champions = view.players.filter((p) => p.team === winTeam).map((p) => avatarHTML(p.avatar)).join('')
-    const how = this.winHow(view)
+    const champions = view.players.filter((p) => p.team === winTeam).map((p) => standingHTML(p.avatar))
+    const how = this.winHow(view) ?? `The last card was ${isWild(view.top) ? 'a ' : ''}${cardLabel(view.top)}`
 
     let next = points && !matchOver
       ? '<button class="btn btn--primary" data-result="next">Next round</button>'
@@ -1448,21 +1454,19 @@ export class TableScreen implements Screen {
         : ''
     }
 
-    // A glass sheet over the table, so the last card and its colour stay in view
     const sheet = el(`
-      <div class="overlay overlay--results" role="dialog" aria-modal="true" aria-label="${esc(title)}">
-        <div class="sheet result">
-          <div class="result__head">
-            <span class="result__who">${champions}</span>
-            <div>
+      <div class="overlay overlay--results place-${view.currentColour}" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+        <div class="result">
+          ${skyHTML(view.top, view.currentColour, champions)}
+          <div class="result__ground"><div class="result__body">
+            <div class="result__head">
               ${view.grand ? `<span class="grand-tag">${shapeHTML(view.currentColour)}Grand finish · points ×2</span>` : ''}
               <h2 class="sheet__title sheet__title--big">${esc(title)}</h2>
-              ${how ? `<p class="result-how">${esc(how)}</p>` : ''}
+              <p class="result-how">${esc(how)}</p>
             </div>
-          </div>
-          ${scores}
-          ${next}
-          <button class="btn btn--ghost" data-result="home">${this.link.online ? 'Leave room' : 'Home'}</button>
+            ${scores}
+            <div class="result__next">${next}<button class="btn btn--ghost" data-result="home">${this.link.online ? 'Leave room' : 'Home'}</button></div>
+          </div></div>
         </div>
       </div>`)
 
@@ -1477,6 +1481,8 @@ export class TableScreen implements Screen {
       if (choice === 'share' && daily) void shareDaily(daily, dailyStreak()).then((note) => note && this.toast(note))
     })
     this.root.append(sheet)
+    settleSky(sheet, view.currentColour)
+    arrive(sheet, this.root)
   }
 
   // "You win", "Meera wins the round", "You and Meera won the match"
@@ -1512,7 +1518,8 @@ export class TableScreen implements Screen {
     this.lastTurn = turn
     if (!becameMine || !prefs.settings.turnAlert) return
 
-    audio.play('turn')
+    // Once the card before it has settled
+    audio.play('turn', { after: 0.16 })
     if (document.hidden) document.title = `● Your turn · ${TITLE}`
     void buzz()
   }
@@ -1758,9 +1765,12 @@ export class TableScreen implements Screen {
     const faces = new Map(this.view.hand.map((c) => [c.id, c]))
     mine.forEach((button, i) => {
       const id = Number(button.dataset.card)
+      const card = faces.get(id)
+      // Played before the dealing even began · it's on its way to the pile already
+      if (!card) return this.touchDown(id)
       const delay = i * DEAL_STEP
       setTimeout(() => audio.play('deal'), delay)
-      fly({ from, to: spotOf(button, this.angleOf(button)), html: cardHTML(faces.get(id)!), turn: 'up', delay, onLand: () => this.touchDown(id) })
+      fly({ from, to: spotOf(button, this.angleOf(button)), html: cardHTML(card), turn: 'up', delay, onLand: () => this.touchDown(id) })
     })
     setTimeout(() => (this.dealing = false), mine.length * DEAL_STEP + motion.flyDuration + 40)
   }
@@ -1808,7 +1818,8 @@ export class TableScreen implements Screen {
 
   private animate(events: GameEvent[], before: Snapshot, leaves: number, lands: number, told: number): void {
     const notes: string[] = []
-    const sounds = new Set<Parameters<typeof audio.play>[0]>()
+    // One sound for each kind of moment, however often it happens at once
+    const sounds = new Map<Parameters<typeof audio.play>[0], Parameters<typeof audio.play>[1]>()
     const plays = events.filter((e) => e.type === 'play')
     // What a card does comes after it has landed · the draws, the skip, the notes and the sounds
     let drawDelay = lands
@@ -1819,13 +1830,12 @@ export class TableScreen implements Screen {
           if (event.jumpIn) notes.push(`${this.name(event.playerId)} jumped in`)
           const card = event.card
           const node = this.root.querySelector<HTMLElement>(`[data-discard] [data-pile="${card.id}"]`)
-          // The sound comes as the card touches the pile, not as it leaves
           const landed = () => {
-            audio.play('play')
             if (!node) return
             node.style.opacity = ''
             settle(node)
           }
+          if (this.dropped === card.id || reducedMotion()) audio.play('drop')
           if (this.dropped === card.id) {
             landed()
             break
@@ -1833,6 +1843,8 @@ export class TableScreen implements Screen {
           // A run or a pair · the cards fly in one after another, and each stays where it lands
           const delay = leaves + plays.indexOf(event) * COMBO_STEP
           const mine = event.playerId === this.me
+          // You hear it slide while it flies, and lie down as it touches the pile
+          if (!reducedMotion()) setTimeout(() => audio.play('play'), Math.max(0, delay + motion.flyDuration - SLIDE_IN * 1000))
           if (node && !reducedMotion()) node.style.opacity = '0'
           const pile = spotOf($(this.root, '[data-discard]'))
           fly({
@@ -1847,7 +1859,7 @@ export class TableScreen implements Screen {
           break
         }
         case 'draw': {
-          sounds.add('draw')
+          sounds.set(event.count > 1 && event.reason !== 'turn' ? 'hit' : 'draw', { count: event.count })
           if (event.playerId === this.me) {
             // Your hand opens up for them once the card that sent them has landed
             if (!reducedMotion()) for (const card of event.cards) this.airborne.add(card.id)
@@ -1891,29 +1903,31 @@ export class TableScreen implements Screen {
           break
         }
         case 'skip':
+          sounds.set('skip', {})
           if (event.playerId === this.me) {
             this.after(lands, () => banner(this.root.querySelector<HTMLElement>('[data-arena]')!, 'Your turn was skipped'))
-            sounds.add('skip')
           } else {
             this.after(lands, () => dimSeat(this.seatEl(event.playerId)))
           }
           break
         case 'reverse':
+          sounds.set('reverse', {})
           notes.push('Reverse')
           break
         case 'stack':
           notes.push(`Stacked to +${event.total}`)
           break
         case 'colour':
+          sounds.set('wild', { colour: event.colour })
           if (event.playerId !== this.me) notes.push(`${this.name(event.playerId)} picked ${COLOUR_NAME[event.colour]}`)
           break
         case 'call':
-          sounds.add('call')
+          sounds.set('call', {})
           pulse(this.seatEl(event.playerId))
           if (event.playerId !== this.me) notes.push(`${this.name(event.playerId)} called ${CALL}`)
           break
         case 'catch':
-          sounds.add('catch')
+          sounds.set('catch', {})
           shake(this.seatEl(event.playerId))
           notes.push(`${this.name(event.byId)} caught ${event.playerId === this.me ? 'you' : this.name(event.playerId)} · +2`)
           break
@@ -1925,24 +1939,26 @@ export class TableScreen implements Screen {
           )
           break
         case 'swap':
+          sounds.set('pass', {})
           notes.push(`${this.name(event.playerId)} swapped hands with ${event.withId === this.me ? 'you' : this.name(event.withId)}`)
           break
         case 'rotate':
+          sounds.set('pass', {})
           notes.push('Every hand moved on')
           break
         case 'holiPass':
-          sounds.add('deal')
+          sounds.set('pass', {})
           this.holiPass(event.moves, before)
           break
         case 'jodiPass':
-          sounds.add('deal')
+          sounds.set('pass', {})
           this.jodiPassed(event, before)
           break
         case 'reshuffle':
           notes.push('Reshuffled the pile')
           break
         case 'win':
-          sounds.add('win')
+          sounds.set(this.isMyWin(event.playerId) ? 'win' : 'lose', {})
           this.skipFrom = Date.now() + lands + 250
           this.after(lands + 60, () => this.celebrate(event.playerId))
           break
@@ -1953,7 +1969,12 @@ export class TableScreen implements Screen {
     }
 
     this.after(lands, () => {
-      for (const sound of sounds) audio.play(sound)
+      // A card settles before its jingle, and two at once follow each other, so cards and jingles never blur into one
+      let after = plays.length ? 0.16 : 0
+      for (const [sound, detail] of sounds) {
+        audio.play(sound, { ...detail, after })
+        after += sound === 'hit' ? 0.12 + Math.min(detail?.count ?? 1, 6) * 0.11 : 0.28
+      }
       if (notes.length) this.toast(notes.slice(-2).join(' · '))
     })
   }

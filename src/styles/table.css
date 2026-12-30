@@ -24,28 +24,28 @@
 .scene { position: absolute; z-index: -1; left: -12px; right: -12px; top: -52px; bottom: 0; overflow: hidden; pointer-events: none; }
 .scene::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--hair); }
 .scene__shape { position: absolute; left: 50%; display: block; overflow: visible; opacity: 0; transform: translate(-50%, 30%); transition: transform var(--panel-out) var(--ease), opacity var(--panel-out) ease; }
-.scene__shape--marigold { bottom: 3%; width: min(100vw, 56vh); height: min(100vw, 56vh); fill: var(--place-marigold); }
-.scene__shape--rani { bottom: calc(min(118vw, 62vh) * -0.14); width: min(118vw, 62vh); height: min(118vw, 62vh); fill: var(--place-rani); }
-.scene__shape--teal { bottom: calc(min(128vw, 66vh) * -0.04); width: min(128vw, 66vh); height: min(128vw, 66vh); fill: var(--place-teal); }
-.scene__shape--indigo { left: 54%; bottom: 12%; width: min(88vw, 50vh); height: min(88vw, 50vh); fill: var(--place-indigo); }
+.scene__shape--marigold { bottom: 3%; width: min(100vw, 56vh); height: min(100vw, 56vh); --a: var(--place-marigold); --b: var(--place2-marigold); }
+.scene__shape--rani { bottom: calc(min(118vw, 62vh) * -0.14); width: min(118vw, 62vh); height: min(118vw, 62vh); --a: var(--place-rani); --b: var(--place2-rani); }
+.scene__shape--teal { bottom: calc(min(128vw, 66vh) * -0.04); width: min(128vw, 66vh); height: min(128vw, 66vh); --a: var(--place-teal); --b: var(--place2-teal); }
+.scene__shape--indigo { left: 54%; bottom: 12%; width: min(88vw, 50vh); height: min(88vw, 50vh); --a: var(--place-indigo); --b: var(--place2-indigo); }
 .scene[data-scene='marigold'] .scene__shape--marigold,
 .scene[data-scene='rani'] .scene__shape--rani,
 .scene[data-scene='teal'] .scene__shape--teal,
 .scene[data-scene='indigo'] .scene__shape--indigo { opacity: 1; transform: translate(-50%, 0); transition: transform 620ms var(--spring) 80ms, opacity 260ms ease 80ms; }
 
 /* The pieces of each shape wait turned away, and come home when their colour is up */
-.big { display: block; overflow: visible; }
+.scene { --cut: var(--table); --s: rgba(8, 20, 26, 0.12); }
 .scene .big__rays { transform-origin: 50px 50px; transform: rotate(-60deg); transition: transform 0s linear var(--panel-out); }
 .scene[data-scene='marigold'] .big__rays { transform: none; transition: transform 1100ms var(--ease) 80ms; }
-.scene .big__petal { transform-origin: 50px 86px; transform: rotate(var(--turn)); transition: transform 0s linear var(--panel-out); }
+.scene .big__petal { transform-origin: 50px 88px; transform: rotate(var(--turn)); transition: transform 0s linear var(--panel-out); }
 .scene[data-scene='rani'] .big__petal { transform: none; transition: transform 640ms var(--spring) 200ms; }
 .scene .big__hill { transition: transform 0s linear var(--panel-out); }
-.scene .big__hill--back { transform: translate(14px, 34px); }
-.scene .big__hill--front { transform: translate(-14px, 40px); }
+.scene .big__hill--0 { transform: translate(14px, 34px); }
+.scene .big__hill--1 { transform: translate(-14px, 40px); }
 .scene[data-scene='teal'] .big__hill { transform: none; transition: transform 560ms var(--spring) 80ms; }
-.scene[data-scene='teal'] .big__hill--front { transition-delay: 150ms; }
-.scene .big__phase { transform-origin: 50px 50px; transform: rotate(var(--turn)); transition: transform 0s linear var(--panel-out); }
-.scene[data-scene='indigo'] .big__phase { transform: none; transition: transform 820ms var(--ease) 100ms; }
+.scene[data-scene='teal'] .big__hill--1 { transition-delay: 150ms; }
+.scene .big__phase--1 { transform-origin: 50px 50px; transform: rotate(-80deg); transition: transform 0s linear var(--panel-out); }
+.scene[data-scene='indigo'] .big__phase--1 { transform: none; transition: transform 820ms var(--ease) 100ms; }
 :root[data-effects='off'] .scene *, :root[data-motion='off'] .scene * { transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
 
 /* ─── The other players ─── everyone fits, nobody scrolls */
@@ -71,9 +71,9 @@
 .seat.is-out { opacity: 0.45; }
 .seat.is-away .seat__avatar > .avatar { filter: grayscale(1) opacity(0.55); }
 
-/* A skipped seat dims briefly and shows a pause mark over its avatar */
+/* A skipped seat dims briefly and shows the skip sign over its avatar */
 .seat.is-skipped { opacity: 0.6; }
-.seat__avatar::after { content: ''; position: absolute; inset: 0; border-radius: 50%; opacity: 0; transition: opacity var(--dur-fast) ease; background: linear-gradient(90deg, transparent 34%, #fff 34% 44%, transparent 44% 56%, #fff 56% 66%, transparent 66%) center / 100% 46% no-repeat, rgba(23, 21, 43, 0.65); }
+.seat__avatar::after { content: ''; position: absolute; inset: 0; border-radius: 50%; opacity: 0; transition: opacity var(--dur-fast) ease; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='4 6 42 42'%3E%3Cpath fill='%23fff' d='M8 13V41L23.500 27ZM21.500 13V41L37 27ZM36 13h6.500v28H36z'/%3E%3C/svg%3E") center / 62% no-repeat, rgba(23, 21, 43, 0.72); }
 .seat.is-skipped .seat__avatar::after { opacity: 1; }
 
 /* Someone's last card · a slow glow, on opacity alone */
@@ -134,7 +134,7 @@
 .status__what.is-mine { font-size: 23px; font-weight: 600; letter-spacing: -0.015em; }
 @keyframes status-in { from { opacity: 0; transform: translateY(6px); } }
 .status__colour { display: flex; align-items: center; gap: 6px; font-size: 14px; }
-.status__colour .glyph { width: 15px; height: 15px; }
+.status__colour .glyph { width: 24px; height: 19px; }
 .status__colour .glyph--marigold { color: var(--t-marigold); }
 .status__colour .glyph--rani { color: var(--t-rani); }
 .status__colour .glyph--teal { color: var(--t-teal); }
@@ -155,7 +155,8 @@
 
 /* ─── You ─── */
 .me { position: relative; z-index: 1; display: flex; flex-direction: column; }
-.me__head { position: relative; display: flex; align-items: center; min-height: 54px; padding-left: 8px; }
+/* The ring round you stays clear of the line above it, and a lifted card stays clear of the row */
+.me__head { position: relative; display: flex; align-items: center; min-height: 66px; padding: 10px 0 0 8px; }
 .me__avatar { position: relative; flex: none; width: 36px; height: 36px; }
 .me__who { display: flex; flex-direction: column; min-width: 0; margin-left: 14px; line-height: 1.25; }
 .me__name { overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
@@ -170,8 +171,8 @@
 
 /* Your hand · it lies low while others play and comes up when it's your turn.
    Every card has its place (--x, --y, --a from layoutHand) and moves there by itself when the hand changes */
-.hand { position: relative; --card-w: clamp(62px, min(26vw, 13.5vh), 128px); height: calc(var(--card-w) * 1.4 + 34px + var(--sag, 0px)); transition: transform var(--move) var(--spring); }
-.hand.is-two { height: calc(var(--card-w) * 1.4 * 1.42 + 34px + var(--sag, 0px)); }
+.hand { position: relative; --card-w: clamp(62px, min(26vw, 13.5vh), 128px); height: calc(var(--card-w) * 1.4 + var(--air) + var(--sag, 0px)); --air: 44px; transition: transform var(--move) var(--spring); }
+.hand.is-two { height: calc(var(--card-w) * 1.4 * 1.42 + var(--air) + var(--sag, 0px)); }
 .hand.is-waiting { transform: translateY(12px); }
 .hand[data-fit='large'] { --card-w: clamp(62px, min(30vw, 15.5vh), 150px); }
 .hand[data-fit='xl'] { --card-w: clamp(62px, min(34vw, 17.5vh), 170px); }
@@ -234,19 +235,20 @@
 .opens { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .opens__shape { position: absolute; }
 .opens__shape--teal { clip-path: inset(-20% -20% 5.5%); }
-.opens__piece { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; fill: var(--own); will-change: transform; }
-.opens__shape--marigold { --own: var(--marigold); }
-.opens__shape--rani { --own: var(--rani); }
-.opens__shape--teal { --own: var(--teal); }
-.opens__shape--indigo { --own: var(--indigo); }
-.opens__shape.is-quiet .opens__piece { fill: color-mix(in srgb, var(--own) 58%, var(--table)); }
+.opens__piece { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; will-change: transform; }
+.opens__shape--marigold { --a: var(--marigold); --b: var(--mid-marigold); }
+.opens__shape--rani { --a: var(--rani); --b: var(--mid-rani); }
+.opens__shape--teal { --a: var(--teal); --b: var(--mid-teal); }
+.opens__shape--indigo { --a: var(--lit-indigo); --b: var(--unlit-indigo); }
+.opens { --cut: var(--table); }
+.opens__shape.is-quiet .opens__piece { opacity: 0.7; }
 .opens__card { position: absolute; left: 0; top: 0; width: var(--ghost-w); }
 .opens .card { --w: var(--ghost-w); box-shadow: 0 0 0 1.5px var(--card-rim), 0 12px 26px rgba(8, 6, 20, 0.4); }
 .pile--discard.is-lifted { opacity: 0; }
 .vfx__count { position: fixed; z-index: 45; padding: 3px 9px; border-radius: var(--r-small); background: var(--rani); color: #fff; font-size: 17px; font-weight: 600; pointer-events: none; }
 
 /* ─── Reactions ─── the tray opens from its button */
-.tray { position: absolute; right: 0; top: 0; z-index: 15; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--r-panel); background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge); transform: translateY(-100%); transform-origin: 82% 100%; animation: tray-in var(--menu-in) var(--ease); }
+.tray { position: absolute; right: 0; top: 0; z-index: 15; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--r-panel); background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge); transform: translateY(-100%); transform-origin: 82% 100%; animation: tray-in var(--menu-in) var(--ease); }
 @keyframes tray-in { from { opacity: 0; transform: translateY(-100%) scale(0.95); } }
 .tray.is-cooling { opacity: 0.5; pointer-events: none; }
 .tray__faces { display: grid; grid-template-columns: repeat(6, 46px); gap: 6px; }
@@ -254,7 +256,7 @@
 .tray__face, .tray__phrase { min-height: 46px; padding: 0; border: 0; background: none; transition: transform var(--press-out) var(--ease); }
 .tray__face .reaction { display: block; width: 46px; height: 46px; }
 .tray__phrase .reaction { display: grid; place-items: center; width: 100%; min-height: 46px; }
-.reaction--face { display: block; }
+.reaction--face { display: block; border-radius: 50%; }
 .reaction--phrase { display: inline-block; padding: 8px 14px; border-radius: var(--r); background: var(--card); color: var(--cream); font-size: 15px; font-weight: 600; text-align: center; white-space: nowrap; }
 .reaction-float { position: fixed; z-index: 25; pointer-events: none; transform: translate(-50%, -50%); }
 .reaction-float .reaction--face { width: clamp(52px, 14vw, 76px); height: clamp(52px, 14vw, 76px); filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.2)); }
@@ -266,7 +268,7 @@
 .holi-arrow { position: fixed; left: 0; top: 0; animation: fade-in var(--menu-in) var(--ease) both; }
 
 /* First-time tip · under the status line */
-.tip { position: absolute; left: 0; right: 0; z-index: 6; display: flex; align-items: flex-start; gap: 12px; max-width: 420px; margin: 0 auto; padding: 14px 16px; border-radius: var(--r-panel); background: var(--glass); backdrop-filter: var(--glass-blur); -webkit-backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge); color: var(--muted); font-size: 15px; line-height: 1.4; animation: fade-in var(--menu-in) var(--ease) both; }
+.tip { position: absolute; left: 0; right: 0; z-index: 6; display: flex; align-items: flex-start; gap: 12px; max-width: 420px; margin: 0 auto; padding: 14px 16px; border-radius: var(--r-panel); background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge); color: var(--muted); font-size: 15px; line-height: 1.4; animation: fade-in var(--menu-in) var(--ease) both; }
 .tip__text { flex: 1; min-width: 0; }
 .tip__text strong { display: block; margin-bottom: 2px; color: var(--ink); font-weight: 600; }
 .tip__new { display: none; }
@@ -300,7 +302,7 @@
 
 /* ─── Comfort settings ─── */
 :root[data-handed='left'] .actions, :root[data-handed='left'] .me__head { flex-direction: row-reverse; }
-:root[data-handed='left'] .me__head { padding: 0 8px 0 0; }
+:root[data-handed='left'] .me__head { padding: 10px 8px 0 0; }
 :root[data-handed='left'] .me__who { margin: 0 14px 0 0; text-align: right; }
 :root[data-text='large'] .seat { font-size: 15px; }
 :root[data-text='large'] .seat__note { font-size: 14px; }
@@ -321,7 +323,8 @@
 
 /* ─── Short phones ─── */
 @media (max-height: 700px) {
-  .me__head { min-height: 46px; }
+  .me__head { min-height: 58px; padding-top: 7px; }
+  .hand { --air: 38px; }
   .centre { gap: 16px; }
   .status { gap: 1px; min-height: 44px; }
   .status__what.is-mine { font-size: 20px; }
@@ -333,8 +336,9 @@
   :root[data-text='large'] .seats[data-rows='2'] ~ .centre .pile { --card-w: 62px; }
   /* A short phone with a full table and a full hand · everything still has its own place */
   .seats[data-rows='2'] { --row: 66px; }
-  .table.is-full .seats[data-rows='2'] ~ .centre { gap: 11px; }
-  :root .table.is-full .seats[data-rows='2'] ~ .centre .pile { --card-w: 50px; }
+  .seats[data-rows='2'] ~ .centre .pile { --card-w: min(84px, 13vh); }
+  .table.is-full .seats[data-rows='2'] ~ .centre { gap: 7px; }
+  :root .table.is-full .seats[data-rows='2'] ~ .centre .pile { --card-w: 45px; }
   .table.is-full .seats[data-rows='2'] ~ .centre .status { min-height: 38px; }
 }
 
@@ -343,7 +347,9 @@
   .centre { gap: 9px; }
   .pile { --card-w: 60px; }
   .seats[data-rows='2'] ~ .centre { gap: 7px; }
-  .table .seats[data-rows='2'] ~ .centre .pile { --card-w: 44px; }
+  .me__head { min-height: 52px; padding-top: 5px; }
+  .hand { --air: 34px; }
+  :root .table .seats[data-rows='2'] ~ .centre .pile { --card-w: 40px; }
 }
 
 /* ─── Wide screens ─── seats around the table, bigger cards, a list of moves
@@ -387,10 +393,11 @@
   .log__list li:first-child { color: var(--ink); }
 
   .me { grid-column: 1; grid-row: 3; }
+  .me__head { min-height: 78px; padding-top: 14px; }
   .me__avatar { width: 42px; height: 42px; }
   .me__name { font-size: 17px; }
   .me__note { font-size: 14px; }
-  .hand { --card-w: clamp(84px, min(8.6vw, 16.5vh), 176px); }
+  .hand { --air: 46px; --card-w: clamp(84px, min(8.6vw, 16.5vh), 176px); }
   .hand[data-fit='large'] { --card-w: clamp(92px, min(9.9vw, 19vh), 204px); }
   .hand[data-fit='xl'] { --card-w: clamp(100px, min(11.2vw, 21.5vh), 230px); }
   .hand__card.is-playable { --lift: 16px; }

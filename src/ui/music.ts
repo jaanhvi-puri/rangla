@@ -1,6 +1,5 @@
 // Generative background music · made live in code with the Web Audio API, so there are no files or licences.
 // The Lo-fi café style runs on a tiny sequencer: 16 steps a bar, 4 bars that loop with small random changes.
-// The same instruments also play the sound effects, so the whole game shares one sound.
 
 export type GeneratedStyle = 'cafe'
 
@@ -15,16 +14,6 @@ interface Style {
 }
 
 const midi = (n: number) => 440 * Math.pow(2, (n - 69) / 12)
-// A gentle soft-clip · warms things up without audible distortion
-const TAPE_CURVE = (() => {
-  const curve = new Float32Array(1024)
-  for (let i = 0; i < curve.length; i++) {
-    const x = (i / (curve.length - 1)) * 2 - 1
-    curve[i] = Math.tanh(x * 1.8) / Math.tanh(1.8)
-  }
-  return curve
-})()
-
 const rnd = (spread: number) => 1 + (Math.random() * 2 - 1) * spread
 const maybe = (p: number) => Math.random() < p
 
@@ -67,8 +56,7 @@ export class Music {
   private next = 0
   private stepIndex = 0
 
-  // live = true for sound effects · the bus is open straight away instead of fading in with the music
-  constructor(ctx: AudioContext, output: AudioNode, live = false) {
+  constructor(ctx: AudioContext, output: AudioNode) {
     this.ctx = ctx
 
     // Everything passes through a gentle low-pass for warmth, with a soft echo for the melodic parts
@@ -78,7 +66,7 @@ export class Music {
     warmth.connect(output)
 
     this.bus = ctx.createGain()
-    this.bus.gain.value = live ? 1 : 0
+    this.bus.gain.value = 0
     this.bus.connect(warmth)
 
     const delay = ctx.createDelay(1)
@@ -219,67 +207,6 @@ export class Music {
 
   hat(t: number, peak: number): void {
     this.hiss(t, 0.035, 'highpass', 7500, peak)
-  }
-
-  rim(t: number, peak: number): void {
-    this.hiss(t, 0.03, 'bandpass', 2600, peak, 3)
-  }
-
-  // Card sounds · a real card is a short brush of paper and a soft tap on the table.
-  // Here that noise goes through a warm low-pass and a gentle tape saturation, the same treatment as the café drums.
-
-  // Paper brushing past paper · the filter sweeps so it moves, instead of sounding like static
-  slide(t: number, length: number, from: number, to: number, peak: number): void {
-    const source = this.ctx.createBufferSource()
-    source.buffer = this.noise
-    const band = this.ctx.createBiquadFilter()
-    band.type = 'bandpass'
-    band.Q.value = 0.9
-    band.frequency.setValueAtTime(from * rnd(0.12), t)
-    band.frequency.exponentialRampToValueAtTime(to * rnd(0.12), t + length)
-    const gain = this.ctx.createGain()
-    gain.gain.setValueAtTime(0, t)
-    gain.gain.linearRampToValueAtTime(peak * rnd(0.12), t + length * 0.35)
-    gain.gain.exponentialRampToValueAtTime(0.0001, t + length)
-    gain.connect(this.bus)
-    source.connect(band).connect(this.tape(gain))
-    source.start(t, Math.random() * 0.8, length + 0.05)
-  }
-
-  // A card landing on felt · a dull thump with a little paper on top
-  tap(t: number, peak: number): void {
-    const body = this.env(t, peak, 0.002, 0.07)
-    body.connect(this.bus)
-    const osc = this.osc(t, 'sine', 170, 0.07, body)
-    osc.frequency.setValueAtTime(170 * rnd(0.08), t)
-    osc.frequency.exponentialRampToValueAtTime(85, t + 0.06)
-
-    const source = this.ctx.createBufferSource()
-    source.buffer = this.noise
-    const low = this.ctx.createBiquadFilter()
-    low.type = 'lowpass'
-    low.frequency.value = 1600 * rnd(0.1)
-    const gain = this.env(t, peak * 0.7, 0.001, 0.045)
-    gain.connect(this.bus)
-    source.connect(low).connect(this.tape(gain))
-    source.start(t, Math.random() * 0.8, 0.08)
-  }
-
-  // A soft electric-piano note · the café keys, one note at a time, for alerts instead of chimes
-  note(t: number, note: number, length: number, peak: number): void {
-    this.keys(t, [note], length, peak / 2.2)
-  }
-
-  // Rolls off the top end and rounds the peaks, like a cassette · returns where to plug in
-  private tape(into: AudioNode): AudioNode {
-    const low = this.ctx.createBiquadFilter()
-    low.type = 'lowpass'
-    low.frequency.value = 3200
-    low.Q.value = 0.5
-    const shaper = this.ctx.createWaveShaper()
-    shaper.curve = TAPE_CURVE
-    low.connect(shaper).connect(into)
-    return low
   }
 
   private startCrackle(level: number): void {
