@@ -1,6 +1,6 @@
 import type { Colour } from '../engine/cards'
 import { backHTML } from './cards'
-import { el, reducedMotion } from './dom'
+import { el, aboveTable, reducedMotion } from './dom'
 import { EASE, motion, TIME } from './motion'
 import { cardTrail } from './vfx'
 
@@ -57,7 +57,7 @@ export function fly(flight: Flight): void {
   const size = Math.max(from.w, to.w)
   const height = size * 1.4
   card.style.setProperty('--ghost-w', `${size}px`)
-  document.body.append(card)
+  aboveTable().append(card)
 
   const rise = card.firstElementChild as HTMLElement
   const body = rise.firstElementChild as HTMLElement

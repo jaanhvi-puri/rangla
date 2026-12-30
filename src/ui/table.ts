@@ -1611,7 +1611,7 @@ export class TableScreen implements Screen {
     drag.targetX = event.clientX - drag.offsetX
     drag.targetY = event.clientY - drag.offsetY
     ghost.style.transform = `translate(${rect.left}px, ${rect.top}px)`
-    document.body.append(ghost)
+    this.root.append(ghost)
     drag.ghost = ghost
     // The card lifts off the table · a gentle grow and a softening shadow
     if (!reducedMotion()) ghost.firstElementChild!.animate([{ transform: `rotate(${angle}deg) scale(1)` }, { transform: 'rotate(0deg) scale(1.06)' }], { duration: 240, easing: EASE.spring, fill: 'forwards' })
@@ -1720,9 +1720,7 @@ export class TableScreen implements Screen {
   // Your card settles onto the pile · it takes the pile's size and its own resting tilt on the way, so nothing jumps
   private async dropOnPile(drag: Drag, ghost: HTMLElement, finish: () => void): Promise<void> {
     // The card waits under the colour or swap picker while you choose
-    ghost.style.zIndex = '19'
     const action = await this.playAction(drag.cardId!)
-    ghost.style.zIndex = ''
     if (!action) return this.glideHome(drag, ghost, finish)
     const pile = spotOf($(this.root, '[data-discard]'))
     const id = drag.cardId!

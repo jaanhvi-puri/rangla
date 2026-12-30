@@ -1,5 +1,5 @@
 import type { Colour } from '../engine/cards'
-import { reducedMotion } from './dom'
+import { aboveTable, reducedMotion } from './dom'
 import { motion } from './motion'
 import { prefs } from './storage'
 import { dragTrail, tableTrail, type Where } from './trail'
@@ -59,7 +59,7 @@ export function drawHit(find: () => HTMLElement | null, count: number, delay = 0
     tag.textContent = `+${count}`
     tag.style.left = `${rect.left + rect.width / 2}px`
     tag.style.top = `${rect.top}px`
-    document.body.append(tag)
+    aboveTable().append(tag)
     tag.animate(
       [
         { transform: 'translate(-50%, 0) scale(0.6)', opacity: 0 },

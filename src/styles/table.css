@@ -213,8 +213,8 @@
 .btn.is-urgent::after { border-color: var(--rani); animation-duration: 0.9s; }
 @keyframes remind { 50% { opacity: 0.8; } }
 
-/* ─── Cards in the air ─── */
-.flight { position: fixed; left: 0; top: 0; z-index: 30; width: var(--ghost-w); pointer-events: none; will-change: transform; }
+/* ─── Cards in the air ─── always under the sheets (20), so a picker is never covered */
+.flight { position: fixed; left: 0; top: 0; z-index: 18; width: var(--ghost-w); pointer-events: none; will-change: transform; }
 .flight__y { perspective: 900px; will-change: transform; }
 .flight__card { position: relative; transform-style: preserve-3d; will-change: transform; }
 .flight__face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
@@ -222,7 +222,7 @@
 .flight .card { --w: var(--ghost-w); box-shadow: 0 0 0 1.5px var(--card-rim), 0 12px 24px rgba(8, 6, 20, 0.34); }
 
 /* Drag and drop · the card you hold */
-.drag-ghost { position: fixed; left: 0; top: 0; z-index: 40; pointer-events: none; will-change: transform; }
+.drag-ghost { position: fixed; left: 0; top: 0; z-index: 19; pointer-events: none; will-change: transform; }
 .drag-ghost .card { --w: var(--ghost-w, 80px); box-shadow: 0 0 0 1.5px var(--card-rim); }
 .drag-tilt { position: relative; transform-style: preserve-3d; will-change: transform; }
 /* A soft sheen, like a lamp above the table catching the card as it turns */
@@ -231,7 +231,7 @@
 .drag-shadow { position: absolute; left: 0; top: 0; z-index: -1; border-radius: calc(var(--ghost-w, 80px) * 0.117); background: rgba(10, 8, 25, 0.5); filter: blur(12px); pointer-events: none; animation: fade-in var(--dur) var(--ease) both; }
 /* The streak behind a moving card (trail.ts) · on the table it lies over the place and under the piles */
 .trail { position: absolute; left: 0; top: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
-.trail--drag { position: fixed; z-index: 39; }
+.trail--drag { position: fixed; z-index: 18; }
 /* The end of a round (finish.ts) · behind the winning card, and always under the result */
 .opens { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
 .opens__shape { position: absolute; }
@@ -246,7 +246,7 @@
 .opens__card { position: absolute; left: 0; top: 0; width: var(--ghost-w); }
 .opens .card { --w: var(--ghost-w); box-shadow: 0 0 0 1.5px var(--card-rim), 0 12px 26px rgba(8, 6, 20, 0.4); }
 .pile--discard.is-lifted { opacity: 0; }
-.vfx__count { position: fixed; z-index: 45; padding: 3px 9px; border-radius: var(--r-small); background: var(--rani); color: #fff; font-size: 17px; font-weight: 600; pointer-events: none; }
+.vfx__count { position: fixed; z-index: 19; padding: 3px 9px; border-radius: var(--r-small); background: var(--rani); color: #fff; font-size: 17px; font-weight: 600; pointer-events: none; }
 
 /* ─── Reactions ─── the tray opens from its button */
 .tray { position: absolute; right: 0; top: 0; z-index: 15; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: var(--r-panel); background: var(--glass); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-edge); transform: translateY(-100%); transform-origin: 82% 100%; animation: tray-in var(--menu-in) var(--ease); }
@@ -259,7 +259,7 @@
 .tray__phrase .reaction { display: grid; place-items: center; width: 100%; min-height: 46px; }
 .reaction--face { display: block; border-radius: 50%; }
 .reaction--phrase { display: inline-block; padding: 8px 14px; border-radius: var(--r); background: var(--card); color: var(--cream); font-size: 15px; font-weight: 600; text-align: center; white-space: nowrap; }
-.reaction-float { position: fixed; z-index: 25; pointer-events: none; transform: translate(-50%, -50%); }
+.reaction-float { position: fixed; z-index: 19; pointer-events: none; transform: translate(-50%, -50%); }
 .reaction-float .reaction--face { width: clamp(52px, 14vw, 76px); height: clamp(52px, 14vw, 76px); filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.2)); }
 
 /* ─── Holi (swap.ts) ─── who gets your card and who passes one to you, at their own places */

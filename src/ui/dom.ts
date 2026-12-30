@@ -20,3 +20,8 @@ export function $(root: ParentNode, selector: string): HTMLElement {
 // Animations are off when the player turns them off in Settings, or asks the device for less motion
 export const reducedMotion = (): boolean =>
   !prefs.settings.animations || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+// Where cards in the air live · inside the table, so a sheet like the colour picker is always drawn over them
+export function aboveTable(): HTMLElement {
+  return document.querySelector<HTMLElement>('.table') ?? document.body
+}
