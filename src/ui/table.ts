@@ -240,6 +240,7 @@ export class TableScreen implements Screen {
     this.coach?.close()
     document.removeEventListener('visibilitychange', this.onVisible)
     document.title = TITLE
+    this.opened?.remove()
     if (this.resultsTimer) clearTimeout(this.resultsTimer)
     if (this.toastTimer) clearTimeout(this.toastTimer)
     for (const wait of this.waits) clearTimeout(wait)
@@ -275,6 +276,8 @@ export class TableScreen implements Screen {
     if (this.turnBefore === this.me && update.view.turn !== this.me) this.myTurns++
     if (events.some((e) => e.type === 'start')) this.myTurns = 0
     this.turnBefore = update.view.turn
+    // Your time ran out while you were choosing a colour, so the card goes back to your hand
+    if ((turnBefore === this.me && update.view.turn !== this.me) || update.view.winner) this.opened?.cancel()
     this.record(events)
     if (events.some((e) => e.type === 'start')) this.log = []
     for (const event of events) {
@@ -970,6 +973,7 @@ export class TableScreen implements Screen {
       void hand.offsetWidth
       hand.querySelectorAll('.is-new').forEach((card) => card.classList.remove('is-new'))
     }
+    this.opened?.refit()
   }
 
   // Phone · what isn't a card is measured, and the cards share the rest (fit.ts)
@@ -1365,17 +1369,19 @@ export class TableScreen implements Screen {
 
   private async pickColour(card: Card, from?: Spot, lifted?: () => void): Promise<Colour | null> {
     const pile = $(this.root, '[data-discard]')
-    // On a PC it opens over the piles
-    const middle = { x: spotOf(pile.parentElement)?.x ?? window.innerWidth / 2, y: Math.max(spotOf(pile)?.y ?? 0, window.innerHeight * 0.44) }
+    // Where its place in your hand is before the hand makes room
+    const held = this.handCard(card.id), home = spotOf(held, this.angleOf(held))
     this.picking = true
-    const open = (this.opened = openCard(this.root, card, from ?? { ...middle, w: 80, a: 0 }, middle))
+    // One that's still waiting for the pile makes way
+    this.opened?.remove()
+    const open = (this.opened = openCard(this.root, card, from ?? home ?? { x: window.innerWidth / 2, y: window.innerHeight, w: 80, a: 0 }))
     lifted?.()
     const colour = await open.picked
-    const button = this.handCard(card.id), down = spotOf(pile)
+    const down = spotOf(pile)
     // Where the big sign of that colour stands once it's up
     const shape = colour ? this.root.querySelector<HTMLElement>(`.scene__shape--${colour}`) : null, big = shape?.getBoundingClientRect()
     const sign = big?.width ? { x: big.left + big.width / 2, y: big.top + big.height / 2 - (this.root.dataset.colour === colour ? 0 : big.height * 0.3), w: big.width, place: $(this.root, '[data-arena]') } : undefined
-    await open.fold(colour && down ? { x: down.x + pileX(card.id), y: down.y + pileY(card.id), w: down.w, a: pileTilt(card.id) } : (spotOf(button, this.angleOf(button)) ?? down), sign)
+    await open.fold(colour && down ? { x: down.x + pileX(card.id), y: down.y + pileY(card.id), w: down.w, a: pileTilt(card.id) } : (home ?? down), sign)
     this.picking = false
     // It's there already, so it doesn't fly again
     if (colour) this.dropped = card.id

@@ -212,6 +212,17 @@
 .hand.is-waiting .hand__dim { opacity: 0.36; }
 :root:not([data-theme='dark']) .hand__card.is-dim .hand__dim { opacity: 0.42; }
 :root:not([data-theme='dark']) .hand.is-waiting .hand__dim { opacity: 0.26; }
+/* While you pick a colour · your hand lies over the opened card and all of it is in the light, because you choose by what's in it. It can be read, not pressed */
+.table.is-choosing .me { z-index: auto; }
+.table.is-choosing .hand { z-index: 21; pointer-events: none; }
+.table.is-choosing:not(.is-closing) .me > .actions, .table.is-choosing:not(.is-closing) .hand__key { opacity: 0; }
+/* The key numbers can't be seen then, so they don't take a press meant for Cancel either */
+.table.is-choosing .hand__key { pointer-events: none; }
+.table.is-choosing:not(.is-closing) .hand { transform: translateY(var(--tuck, 0px)); }
+.table.is-choosing .hand__card { pointer-events: auto; cursor: default; }
+.table.is-choosing:not(.is-closing) .hand__card { --lift: 0px; }
+.table.is-choosing:not(.is-closing) .hand__card .hand__dim { opacity: 0 !important; }
+.me__head, .me > .actions { transition: opacity var(--dur) ease; }
 .hand__card.is-gift .hand__dim, .hand__card.is-picked .hand__dim { opacity: 0; }
 /* With a card picked · what can join it for a run or a pair stays in the light, and everything else goes into the shade */
 .hand__card.can-add .hand__dim, .hand__card.is-selected .hand__dim { opacity: 0 !important; }
