@@ -1,3 +1,4 @@
+import { BACK, CHEVRON, CROSS, GEAR, PENCIL } from './icons'
 import { JODI_SIZES, type Rules } from '../engine/rules'
 import { audio } from './audio'
 import { avatarHTML, lookCode, parseLook, pickAvatars, type Face } from './avatar'
@@ -20,8 +21,6 @@ export interface Screen {
   dispose?: () => void
 }
 
-const GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>'
-const BACK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>'
 
 export interface HomeActions {
   solo: () => void
@@ -35,8 +34,6 @@ export interface HomeActions {
   daily?: { today: DailyResult | null; streak: number; play: () => void }
 }
 
-export const PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>'
-const CROSS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 
 // "Meera's room · ABC234" · back into a room game that may still be going
 function rejoinHTML(record: RejoinRecord): string {
@@ -93,7 +90,7 @@ function openStats(): void {
         <dl class="stats">
           <div><dt>Best win streak</dt><dd>${s.best}</dd></div>
           <div><dt>Streak now</dt><dd>${s.streak}</dd></div>
-          <div><dt>Rangoli runs played</dt><dd>${s.runs}</dd></div>
+          <div><dt>Runs played</dt><dd>${s.runs}</dd></div>
           <div><dt>Jodi wins</dt><dd>${s.jodiWins}</dd></div>
         </dl>
         <p class="overlay__text">Kept only on this device</p>
@@ -355,9 +352,8 @@ export function soloSetupScreen(actions: { back: () => void; start: () => void }
 }
 
 // The longer lists stay folded, and say what's on. So the whole setup fits on about one screen
-const CHEVRON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
 const fold = (key: string, title: string) => `<details class="fold" data-fold="${key}"><summary><span class="fold__text"><span class="fold__title">${title}</span><span class="fold__on" data-on></span></span>${CHEVRON}</summary>`
-const OWN: [keyof Rules, string][] = [['holi', 'Holi cards'], ['rangoli', 'Rangoli run'], ['pairs', 'Pairs'], ['jodi', 'Jodi'], ['fastTable', 'Fast table'], ['daya', 'Daya']]
+const OWN: [keyof Rules, string][] = [['holi', 'Holi cards'], ['rangoli', 'Runs'], ['pairs', 'Pairs'], ['jodi', 'Jodi'], ['fastTable', 'Fast table'], ['daya', 'Daya']]
 const HOUSE: [keyof Rules, string][] = [['stacking', 'Stacking'], ['lastCardPenalty', `${CALL} call`], ['playAfterDraw', 'Play what you draw'], ['drawUntilPlayable', 'Draw until you can play'], ['sevenZero', '7 swaps · 0 passes'], ['jumpIn', 'Jump-in'], ['wild4Challenge', 'Challenge a +4']]
 function onNow(rules: Rules, list: [keyof Rules, string][]): string {
   const on = list.filter(([key]) => rules[key] && rules[key] !== 'off').map(([key, name]) => (key === 'daya' ? `Daya at ${rules.daya}` : name))
@@ -389,7 +385,7 @@ export function rulesHTML(r: Rules): string {
       ${fold('own', 'Rangla’s own')}
       <section class="group group--pictures">
         ${toggle('data-rule', 'holi', 'Holi cards', 'Adds 4 Holi wilds · everyone passes a card on', r.holi, picture('holi'))}
-        ${toggle('data-rule', 'rangoli', 'Rangoli run', '3 or more same-colour numbers in a row, at once', r.rangoli, picture('rangoli'))}
+        ${toggle('data-rule', 'rangoli', 'Runs', '3 or more same-colour numbers in a row, at once', r.rangoli, picture('rangoli'))}
         ${toggle('data-rule', 'pairs', 'Pairs', 'Two identical cards together · their effects add up', r.pairs, picture('pairs'))}
         ${toggle('data-rule', 'jodi', 'Jodi (2v2)', 'Partners sit opposite · 4, 6 or 8 players', r.jodi, picture('jodi'))}
         ${toggle('data-rule', 'fastTable', 'Fast table', '5-second turns · a bot plays if time runs out', r.fastTable, picture('fast'))}
@@ -622,4 +618,4 @@ export function settingsScreen(actions: { back: () => void }): Screen {
 
 
 
-export { BACK, choice, GEAR, toggle }
+export { choice, toggle }

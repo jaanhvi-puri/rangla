@@ -70,39 +70,18 @@ button {
   color: var(--muted);
 }
 
-/* ─── Festivals · decorations for a few days around Diwali and Holi ─── */
-:root[data-festival='diwali'] body::before {
-  content: '';
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: env(safe-area-inset-top, 0);
-  z-index: 3;
-  height: 26px;
-  pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='30' viewBox='0 0 40 30'%3E%3Cpath d='M0 3 Q20 9 40 3' stroke='%238a5a2b' stroke-width='1.6' fill='none'/%3E%3Cpath d='M10 5 q5 11 0 17 q-5 -6 0 -17z' fill='%232f7a3e'/%3E%3Ccircle cx='30' cy='16' r='7' fill='%23F4A51C'/%3E%3Ccircle cx='30' cy='16' r='3.2' fill='%23E8771A'/%3E%3Cpath d='M30 6v3' stroke='%238a5a2b' stroke-width='1.2'/%3E%3C/svg%3E") repeat-x 0 0 / 40px 26px;
-}
-:root[data-festival='diwali'] .table { padding-top: 18px; }
-:root[data-festival='diwali'] .piles::before,
-:root[data-festival='diwali'] .piles::after {
-  content: '';
-  position: absolute;
-  bottom: -30px;
-  width: 40px;
-  height: 31px;
-  pointer-events: none;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='34' viewBox='0 0 44 34'%3E%3Cpath d='M22 2c4 6 5 10 0 15c-5-5-4-9 0-15z' fill='%23F4A51C'/%3E%3Cpath d='M22 7c2 3 2 6 0 8c-2-2-2-5 0-8z' fill='%23fff3c4'/%3E%3Cpath d='M4 20h36c-2 8-9 12-18 12S6 28 4 20z' fill='%23b5532a'/%3E%3Cpath d='M4 20h36' stroke='%237d3318' stroke-width='2'/%3E%3C/svg%3E") no-repeat center / contain;
-}
-:root[data-festival='diwali'] .piles::before { left: -6px; }
-:root[data-festival='diwali'] .piles::after { right: -6px; }
+/* ─── Festivals ─── flat and cut like the cards, along the edges, and never near the piles */
 
-/* Holi · soft gulal washes behind everything */
-:root[data-festival='holi'] .table,
-:root[data-festival='holi'] .screen {
-  background-image:
-    radial-gradient(circle at 8% 18%, rgba(214, 51, 108, 0.16), transparent 34%),
-    radial-gradient(circle at 92% 10%, rgba(244, 165, 28, 0.18), transparent 32%),
-    radial-gradient(circle at 88% 82%, rgba(15, 127, 116, 0.15), transparent 34%),
-    radial-gradient(circle at 6% 74%, rgba(85, 89, 192, 0.15), transparent 32%);
-  background-attachment: fixed;
-}
+/* Diwali · a string of flowers hangs from the top of every screen. At the table there are four small lamps on the line above your hand */
+:root[data-festival='diwali'] body::before { content: ''; position: fixed; left: 0; right: 0; top: env(safe-area-inset-top, 0); z-index: 3; height: 18px; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 18'%3E%3Cpath fill='%23F4A51C' d='M4 0H27A11.500 11.500 0 0 1 4 0Z'/%3E%3Cpath fill='%23EC5C8D' d='M36 0H51A7.500 7.500 0 0 1 36 0Z'/%3E%3Cpath fill='%232BB5A5' d='M28.500 0H34.500L31.500 15Z'/%3E%3Cpath fill='%232BB5A5' d='M54.500 0H60.500L57.500 15Z'/%3E%3C/svg%3E") repeat-x 50% 0 / 64px 18px; }
+:root[data-festival='diwali'] body:has(.table)::before { display: none; }
+:root[data-festival='diwali'] .me__head::before, :root[data-festival='diwali'] .me__head::after { content: ''; position: absolute; top: -24px; width: 74px; height: 24px; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 74 24'%3E%3Cpath fill='%23F4A51C' d='M13 0C18.5 6 18 11 13 13C8 11 7.5 6 13 0Z'/%3E%3Cpath fill='%23EC5C8D' d='M1 14.500H25A12 9.500 0 0 1 1 14.500Z'/%3E%3Cpath fill='%23F4A51C' d='M61 0C66.5 6 66 11 61 13C56 11 55.5 6 61 0Z'/%3E%3Cpath fill='%239296EC' d='M49 14.500H73A12 9.500 0 0 1 49 14.500Z'/%3E%3C/svg%3E") no-repeat 0 0 / 74px 24px; }
+:root[data-festival='diwali'] .me__head::before { left: 66px; }
+:root[data-festival='diwali'] .me__head::after { right: 66px; transform: scaleX(-1); }
+
+/* Holi · the swirl of the Holi card, thrown big over two corners. It lies under everything, and at the table it's as calm as the dots.
+   After #app, so it comes on top of the dots */
+:root[data-festival='holi'] body::after { content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.8; --swirl: min(92vw, 560px); --left: calc(var(--swirl) * -0.62) 40vh; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'%3E%3Cg transform='rotate(18)'%3E%3Cpath fill='%23F4A51C' d='M0 -4C-1 -12 6 -17 13 -13C18 -10 18.500 -3 14 1.500C14.500 -5 8 -9 0 -4Z' transform='rotate(-45)'/%3E%3Cpath fill='%23EC5C8D' d='M0 -4C-1 -12 6 -17 13 -13C18 -10 18.500 -3 14 1.500C14.500 -5 8 -9 0 -4Z' transform='rotate(45)'/%3E%3Cpath fill='%232BB5A5' d='M0 -4C-1 -12 6 -17 13 -13C18 -10 18.500 -3 14 1.500C14.500 -5 8 -9 0 -4Z' transform='rotate(135)'/%3E%3Cpath fill='%239296EC' d='M0 -4C-1 -12 6 -17 13 -13C18 -10 18.500 -3 14 1.500C14.500 -5 8 -9 0 -4Z' transform='rotate(225)'/%3E%3C/g%3E%3C/svg%3E") var(--left) / var(--swirl) var(--swirl) no-repeat, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'%3E%3Cg transform='rotate(-32)'%3E%3Cpath fill='%23F4A51C' d='M0 -4C-1 -12 6 -17 13 -13C18 -10 18.500 -3 14 1.500C14.500 -5 8 -9 0 -4Z' transform='rotate(-45)'/%3E%3Cpath fill='%23EC5C8D' d='M0 -4C-1 -12 6 -17 13 -13C18 -10 18.500 -3 14 1.500C14.500 -5 8 -9 0 -4Z' transform='rotate(45)'/%3E%3Cpath fill='%232BB5A5' d='M0 -4C-1 -12 6 -17 13 -13C18 -10 18.500 -3 14 1.500C14.500 -5 8 -9 0 -4Z' transform='rotate(135)'/%3E%3Cpath fill='%239296EC' d='M0 -4C-1 -12 6 -17 13 -13C18 -10 18.500 -3 14 1.500C14.500 -5 8 -9 0 -4Z' transform='rotate(225)'/%3E%3C/g%3E%3C/svg%3E") calc(100% + var(--swirl) * 0.45) calc(100% + 8vh) / var(--swirl) var(--swirl) no-repeat; }
+:root[data-festival='holi'] body:has(.table)::after { opacity: 0.2; }
+/* On a PC the name stands in the middle on the left, so it goes into the corner below */
+@media (min-width: 900px) { :root[data-festival='holi'] body::after { --left: calc(var(--swirl) * -0.42) calc(100% + var(--swirl) * 0.5); } }

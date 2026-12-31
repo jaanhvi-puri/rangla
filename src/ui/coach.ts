@@ -117,7 +117,7 @@ export class Coach {
         <div class="coach" style="top:28%">
           <span class="coach__step">ALL DONE</span>
           <strong>That’s the game</strong>
-          <span>Solo games let you add more bots and switch on house rules like Holi, Jodi and Rangoli runs. How to play has every rule.</span>
+          <span>Solo games let you add more bots and switch on house rules like Holi, Jodi and Runs. How to play has every rule.</span>
           <div class="coach__row"><button class="btn btn--primary" data-coach="ok">Got it</button></div>
         </div>
       </div>`)

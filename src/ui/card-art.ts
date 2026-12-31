@@ -14,7 +14,7 @@ export const TINT: Record<Colour, Tint> = {
 const NIGHT = '#17152B'
 const CREAM = '#FBF6EC'
 // The four colours where they lie on dark
-const ON_DARK: Record<Colour, string> = { marigold: '#F4A51C', rani: '#EC5C8D', teal: '#2BB5A5', indigo: '#9296EC' }
+export const ON_DARK: Record<Colour, string> = { marigold: '#F4A51C', rani: '#EC5C8D', teal: '#2BB5A5', indigo: '#9296EC' }
 
 const n = (v: number) => String(Math.round(v * 100) / 100)
 const xy = (a: number, r: number, cx: number, cy: number) => `${n(cx + r * Math.sin((a * Math.PI) / 180))} ${n(cy - r * Math.cos((a * Math.PI) / 180))}`
@@ -108,6 +108,9 @@ export const signSVG = (c: Colour): string => `<svg class="shape" viewBox="0 0 7
 
 // ─── The cards only Rangla has ─── all four colours, and one bold shape on each card
 const all = (draw: (c: Colour, i: number) => string): string => COLOURS.map(draw).join('')
+// The sign once more, with its two tones marked, so they can change while it moves (open-card.ts)
+export const signPaths = (c: Colour): string => SIGN[c]((p) => `data-tone="${p}"`)
+
 // Holi · the colours are thrown round in a circle, on a light card
 const holi = (): string => all((c, i) => `<path d="M0 -4C-1 -12 6 -17 13 -13C18 -10 18.500 -3 14 1.500C14.500 -5 8 -9 0 -4Z" transform="translate(50 70) rotate(${i * 90 - 45}) scale(2.4)" fill="${TINT[c].fill}"/>`)
 
@@ -126,6 +129,33 @@ const wild = (): string => slices() + all((c) => { const [x, y, w] = IN_SLICE[c]
 const waves = (): string => {
   const wave = (d: string, c: Colour) => `<path d="M-4 144V${d}V144Z" fill="${ON_DARK[c]}" stroke="${NIGHT}" stroke-width="2.600"/>`
   return `<circle cx="67" cy="81" r="19" fill="${ON_DARK.marigold}"/>` + wave('98C20 78 44 79 62 91S90 100 104 93', 'rani') + wave('111C18 107 36 97 56 103S86 117 104 107', 'teal') + wave('126C24 117 52 120 72 125S94 127 104 124', 'indigo')
+}
+// What stands on such a card beside its colours
+export const cardMark = (card: Card): string => (card.kind === 'wild4' ? plus(4, CREAM, NIGHT) : '')
+// The four colours of such a card as outlines, for when it opens (open-card.ts) · in the order of COLOURS, and exactly where they are drawn
+export interface Piece { outline: [number, number][]; fill: string; sign?: [x: number, y: number, w: number] }
+const curve = (p: number[][], n = 14): [number, number][] => Array.from({ length: n }, (_, i) => { const t = i / n, u = 1 - t; return [0, 1].map((k) => u * u * u * p[0][k] + 3 * u * u * t * p[1][k] + 3 * u * t * t * p[2][k] + t * t * t * p[3][k]) as [number, number] })
+export function cardPieces(card: Card): Piece[] {
+  if (card.kind === 'holi') {
+    const petal = [...curve([[0, -4], [-1, -12], [6, -17], [13, -13]]), ...curve([[13, -13], [18, -10], [18.5, -3], [14, 1.5]]), ...curve([[14, 1.5], [14.5, -5], [8, -9], [0, -4]])]
+    return COLOURS.map((c, i) => { const a = ((i * 90 - 45) * Math.PI) / 180; return { fill: TINT[c].fill, outline: petal.map(([x, y]): [number, number] => [50 + 2.4 * (x * Math.cos(a) - y * Math.sin(a)), 70 + 2.4 * (x * Math.sin(a) + y * Math.cos(a))]) } })
+  }
+  if (card.kind === 'wild4') {
+    const top = (list: number[][][]) => list.flatMap((p) => curve(p)).filter(([x]) => x >= 0 && x <= 100)
+    const tops = [
+      top([[[-4, 98], [20, 78], [44, 79], [62, 91]], [[62, 91], [80, 103], [90, 100], [104, 93]]]),
+      top([[[-4, 111], [18, 107], [36, 97], [56, 103]], [[56, 103], [76, 109], [86, 117], [104, 107]]]),
+      top([[[-4, 126], [24, 117], [52, 120], [72, 125]], [[72, 125], [92, 130], [94, 127], [104, 124]]]),
+    ]
+    const foot: [number, number][] = [[100, 128], [98, 134], [94, 138], [88, 140], [12, 140], [6, 138], [2, 134], [0, 128]]
+    const disc = Array.from({ length: 40 }, (_, i): [number, number] => [67 + 19 * Math.cos((i * Math.PI) / 20), 81 + 19 * Math.sin((i * Math.PI) / 20)])
+    return [disc, [...tops[0], ...[...tops[1]].reverse()], [...tops[1], ...[...tops[2]].reverse()], [...tops[2], ...foot]].map((outline, i) => ({ outline, fill: ON_DARK[COLOURS[i]] }))
+  }
+  return COLOURS.map((c, i) => {
+    const r = 42, from = -r + (i * r) / 2 + (i ? 1.3 : 0), to = -r + ((i + 1) * r) / 2 - (i < 3 ? 1.3 : 0)
+    const rows = Array.from({ length: 25 }, (_, k) => { const y = from + ((to - from) * k) / 24; return [Math.sqrt(Math.max(0, r * r - y * y)), 70 + y] })
+    return { fill: ON_DARK[c], sign: IN_SLICE[c], outline: [...rows.map(([x, y]): [number, number] => [50 + x, y]), ...[...rows].reverse().map(([x, y]): [number, number] => [50 - x, y])] }
+  })
 }
 // ─── A whole card ───────────────────────────────────────────────
 const LEFT = 8, TOP = 9

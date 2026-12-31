@@ -1,3 +1,4 @@
+import { CROSS } from './icons'
 import { el } from './dom'
 
 // Every number that shapes how cards move · tuned live with the hidden motion panel
@@ -94,7 +95,7 @@ export function openMotionPanel(preview: (card: HTMLElement) => void, sampleCard
       <div class="tuner__head">
         <strong>Motion tuning</strong>
         <button class="icon-btn" data-tune="close" aria-label="Close">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          ${CROSS}
         </button>
       </div>
       <div class="tuner__preview"><div class="tuner__stage">${sampleCard}</div></div>

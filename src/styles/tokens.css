@@ -64,6 +64,7 @@
   --catch-bg: #FBE3EC;
   --catch-ink: #9A1F48;
   --card-rim: var(--table);
+  --tiny-rim: var(--table);
   --scrim: rgba(23, 21, 43, 0.34);
   --t-marigold: #8F5A00;
   --t-rani: #B0244F;
@@ -164,6 +165,7 @@
   --catch-bg: rgba(214, 51, 108, 0.2);
   --catch-ink: #F4A3BF;
   --card-rim: #3D4E59;
+  --tiny-rim: #7C8E9B;
   --scrim: rgba(10, 16, 22, 0.46);
   --t-marigold: #F4A51C;
   --t-rani: #EC6E97;

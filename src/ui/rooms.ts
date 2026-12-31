@@ -5,12 +5,12 @@ import type { ClientStatus } from '../net/room-client'
 import { standingHTML } from './avatar'
 import { moonSVG } from './card-art'
 import { $, el, esc } from './dom'
-import { BACK, bindRules, BOT_SKILL, choice, PENCIL, rulesHTML, type Screen } from './screens'
+import { BACK, HALVES, COPY, CROSS, PENCIL, PLUS, QR, SHARE } from './icons'
+import { bindRules, BOT_SKILL, choice, rulesHTML, type Screen } from './screens'
 import { openLookSheet } from './look'
 import { bigShapeHTML } from './scene'
 import { CALL } from './words'
 
-const QR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM18 18h2.5v2.5H18zM14 20.5h1M20.5 14v1"/></svg>'
 
 // The room link as a QR code · drawn here, so no network is needed
 function qrSVG(link: string): string {
@@ -20,10 +20,6 @@ function qrSVG(link: string): string {
   return code.createSvgTag({ cellSize: 4, margin: 0, scalable: true })
 }
 
-const SHARE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13"/></svg>'
-const COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></svg>'
-const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg>'
-const REMOVE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
 
 // Links open the web version, which works on every device · the app passes its own address when it has one
 export function roomLink(code: string, base: string): string {
@@ -124,7 +120,7 @@ const RULE_NAMES: [keyof Rules, string][] = [
   ['wild4Challenge', 'Challenge a +4'],
   ['holi', 'Holi cards'],
   ['jodi', 'Jodi (2v2)'],
-  ['rangoli', 'Rangoli run'],
+  ['rangoli', 'Runs'],
   ['pairs', 'Pairs'],
 ]
 
@@ -226,7 +222,7 @@ export class LobbyScreen implements Screen {
                 ? `<button class="player__name player__name--me" data-act="look" aria-label="Change your name">${esc(s.name)}</button>`
                 : `<span class="player__name">${esc(s.name)}</span>`
             }${tags.length ? `<span class="player__tags">${tags.join(' · ')}</span>` : ''}</span>
-            ${removable ? `<button class="icon-btn icon-btn--small" data-remove="${s.id}" aria-label="Remove ${esc(s.name)}">${REMOVE}</button>` : ''}
+            ${removable ? `<button class="icon-btn icon-btn--small" data-remove="${s.id}" aria-label="Remove ${esc(s.name)}">${CROSS}</button>` : ''}
           </div>`
     }
 
@@ -257,27 +253,28 @@ export class LobbyScreen implements Screen {
 
   showStatus(status: ClientStatus): void {
     const box = $(this.root, '[data-status]')
-    const messages: Partial<Record<ClientStatus['kind'], string>> = {
-      searching: `Looking for room ${this.code}`,
-      timeout: "Couldn't find that room. Check the code, and make sure the host still has the room open.",
-      lost: 'Lost the connection to the host.',
-      closed: 'The host closed the room.',
+    const messages: Partial<Record<ClientStatus['kind'], [title: string, text: string]>> = {
+      searching: ['Looking for the room', 'The host needs to have it open.'],
+      timeout: ['No room with this code', 'Check the six letters, and ask the host to keep the room open.'],
+      lost: ['Lost the host', 'The connection broke off. The room may still be there.'],
+      closed: ['The room is closed', 'The host has ended it.'],
     }
-    let text = messages[status.kind] ?? ''
+    let words = messages[status.kind]
     if (status.kind === 'rejected') {
-      text = {
-        full: 'This room is full.',
-        started: 'This game has already started.',
-        version: 'Your app and the host’s app are different versions. Update both to the latest.',
-        update: 'There’s a newer version of Rangla. Update the app to join this room.',
-        kicked: 'The host removed you from the room.',
-      }[status.reason]
+      words = ({
+        full: ['This room is full', 'All ten places are taken.'],
+        started: ['The game has started', 'Ask the host to let you in at the next one.'],
+        version: ['Different versions', 'Your app and the host’s app don’t match. Update both to the latest.'],
+        update: ['Time for an update', 'There’s a newer version of Rangla. Update the app to join this room.'],
+        kicked: ['You’re out of the room', 'The host removed you.'],
+      } as Record<typeof status.reason, [string, string]>)[status.reason]
     }
     const searching = status.kind === 'searching'
     // Only where a second go can end differently · a closed room or a started game can't
     const again = this.controls.retry && (status.kind === 'timeout' || status.kind === 'lost' || (status.kind === 'rejected' && status.reason === 'full'))
-    box.innerHTML = text
-      ? `<p class="notice ${searching ? 'notice--soft' : ''}" role="status">${searching ? '<span class="spinner" aria-hidden="true"></span>' : ''}${esc(text)}</p>${again ? '<button class="btn btn--primary notice__again" data-act="retry">Try again</button>' : ''}`
+    // Nobody knows yet, like the back of a card · its two halves slide while it looks, and stand apart when there's nothing
+    box.innerHTML = words
+      ? `<div class="seek ${searching ? 'is-searching' : ''}">${HALVES}<div role="status"><h2 class="seek__title">${esc(words[0])}</h2><p class="seek__text">${esc(words[1])}</p></div>${again ? '<button class="btn btn--primary" data-act="retry">Try again</button>' : ''}</div>`
       : ''
     // A guest can invite others once they're in the room themselves
     const inside = this.controls.isHost || status.kind === 'joined'

@@ -77,7 +77,7 @@ const RANGLA: Entry[] = [
   },
   {
     key: 'rangoli',
-    title: 'Rangoli run',
+    title: 'Runs',
     text: 'Play three or more same-colour numbers in a row at once · one end has to match the pile.',
     cards: [{ kind: 'number', colour: 'teal', value: 4 }, { kind: 'number', colour: 'teal', value: 5 }, { kind: 'number', colour: 'teal', value: 6 }],
   },

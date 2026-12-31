@@ -326,15 +326,22 @@ body { background: none; }
 .summary { margin: 0; padding: 0; list-style: none; }
 .summary li { padding: 11px 0; border-bottom: 1px solid var(--hair); font-size: 15px; }
 .summary li:last-child { border-bottom: 0; }
+/* Looking for a room, or not finding it */
+.seek { display: flex; flex-direction: column; align-items: center; gap: 26px; padding: clamp(20px, 7vh, 72px) 0 24px; text-align: center; }
+.seek .btn { width: min(100%, 320px); }
+.seek__title { margin: 0 0 6px; font-size: 26px; font-weight: 600; line-height: 1.15; letter-spacing: -0.02em; }
+.seek__text { max-width: 300px; margin: 0 auto; color: var(--muted); font-size: 16px; line-height: 1.4; }
+.halves { width: 148px; height: 148px; overflow: visible; fill: var(--t-indigo); }
+.halves path { transform: translateY(-20px); }
+.halves path + path { transform: translateY(20px); }
+.is-searching .halves path { animation: halves 1.5s var(--ease-move) infinite alternate; }
+.is-searching .halves path + path { animation-direction: alternate-reverse; }
+@keyframes halves { from { transform: translateY(-12px); } to { transform: translateY(12px); } }
 .waiting { margin: 0; padding: 14px 0; color: var(--muted); text-align: center; }
 .waiting::after { content: ''; display: inline-block; width: 1.2em; text-align: left; animation: dots 1.6s steps(4) infinite; }
 @keyframes dots { 0% { content: ''; } 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
-.notice { display: flex; align-items: center; gap: 12px; margin: 0 0 24px; padding: 14px 16px; border-radius: var(--r); background: var(--catch-bg); color: var(--catch-ink); font-size: 15px; line-height: 1.4; }
-.notice__again { width: 100%; margin: -10px 0 28px; }
-.notice--soft { background: none; padding: 0; color: var(--muted); }
-.spinner { flex: none; width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--field-line); border-top-color: var(--ink); animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .spinner, .waiting::after { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .waiting::after, .halves path { animation: none; } }
 
 /* ─── Sheets ─── up from the bottom, and back down again, a little faster */
 .overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; }
@@ -355,11 +362,24 @@ body { background: none; }
 .sheet--tall { gap: 8px; }
 .sheet--tall > .btn { position: sticky; bottom: -18px; margin: 0 -20px -18px; min-height: 60px; border-radius: 0; background: var(--table); box-shadow: 0 -1px 0 var(--hair); color: var(--ink); }
 
-/* Picking a colour · four cards, each with its shape */
-.colours { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-.colour-pick { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; height: 132px; padding: 20px 4px 12px; border: 0; border-radius: var(--r); background: var(--paper); box-shadow: none; color: var(--fill); font-size: 14px; font-weight: 600; line-height: 1.2; transition: transform var(--press-out) var(--ease); }
-.colour-pick .shape { width: 54px; height: 54px; }
-.colour-pick span { color: var(--deep); text-align: center; }
+/* Picking a colour (open-card.ts) · the card you threw turns into half a circle of four colours, where your thumb is. Everything flat on the dimmed table */
+.open { display: block; }
+/* Your hand steps back while its place is needed */
+.hand, .me > .actions, .me__head { transition: opacity var(--dur) ease, transform var(--move) var(--spring); }
+.table:has(.open:not(.is-leaving)) .hand, .table:has(.open:not(.is-leaving)) .actions, .table:has(.open:not(.is-leaving)) .me__head { opacity: 0.08; }
+.open::before { background: rgba(14, 16, 28, 0.62); }
+.open__art { position: absolute; left: 0; top: 0; pointer-events: none; }
+.open__ground { stroke: var(--card-rim); stroke-width: 1.5; }
+.open__carry { position: absolute; z-index: -1; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.open__pick { position: absolute; padding: 0; border: 0; background: none; color: #17152B; font-weight: 600; touch-action: manipulation; }
+.open__name { position: absolute; transform: translate(-50%, -50%); opacity: var(--seen, 0); font-size: 14px; line-height: 16px; text-align: center; white-space: nowrap; }
+.open__name span { display: block; }
+.open__pick:active { background: rgba(23, 21, 43, 0.16); }
+.open__pick:focus-visible { outline: none; background: rgba(251, 246, 236, 0.4); }
+@media (hover: hover) and (pointer: fine) { .open__pick:hover { background: rgba(251, 246, 236, 0.22); } }
+.open__cancel { position: absolute; min-width: 88px; min-height: 44px; transform: translateX(-50%); color: rgba(251, 246, 236, 0.86); animation: fade-in 200ms ease 420ms both; transition: opacity 120ms ease; }
+.open.is-leaving .open__cancel { opacity: 0; animation: none; }
+.open.is-leaving::before { transition-duration: 380ms; }
 
 .choices { display: flex; flex-direction: column; }
 .choice { display: flex; align-items: center; justify-content: space-between; min-height: 58px; padding: 0; border: 0; border-bottom: 1px solid var(--hair); background: none; color: var(--ink); font-size: 16px; transition: transform var(--press-out) var(--ease); }

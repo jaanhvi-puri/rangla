@@ -50,23 +50,32 @@
 :root[data-effects='off'] .scene *, :root[data-motion='off'] .scene * { transition-duration: 0.01ms !important; transition-delay: 0ms !important; }
 
 /* ─── The other players ─── everyone fits, nobody scrolls */
-.seats { position: relative; flex: none; height: 104px; }
-.seats[data-rows='2'] { --row: 72px; height: calc(var(--row) + 72px); }
-.seat { position: absolute; left: var(--px); top: var(--py); display: flex; flex-direction: column; align-items: center; width: 76px; margin-left: -38px; padding: 4px 0 0; border: 0; background: none; color: var(--ink); font-size: 13px; line-height: 1.2; transition: opacity var(--dur) ease; }
-.seat__avatar { position: relative; display: block; width: 48px; height: 48px; margin-bottom: 7px; }
-.seats[data-rows='2'] .seat { width: 72px; margin-left: -36px; }
-.seats[data-rows='2'] .seat__avatar { width: 38px; height: 38px; margin-bottom: 4px; }
-/* How many cards they hold, on a card */
-.seat__count { position: absolute; right: -9px; bottom: -4px; display: grid; place-items: center; min-width: 20px; height: 26px; padding: 0 4px; border-radius: 4px; background: var(--card); box-shadow: 0 0 0 1.5px var(--card-rim); color: var(--cream); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.seats { position: relative; flex: none; height: 112px; --av: 44px; }
+.seats[data-rows='2'] { --av: 33px; --row: 76px; height: calc(var(--row) + 80px); }
+.seat { --seat: 92px; position: absolute; left: var(--px); top: var(--py); display: flex; flex-direction: column; align-items: center; width: var(--seat); margin-left: calc(var(--seat) / -2); padding: 4px 0 0; border: 0; background: none; color: var(--ink); font-size: 13px; line-height: 1.2; transition: opacity var(--dur) ease; }
+.seats--tight .seat, .seats[data-rows='2'] .seat { --seat: 72px; }
+.seats--tight { --av: 38px; }
+.seat__who { position: relative; width: var(--av); margin-bottom: 6px; padding-top: calc(var(--av) * 0.3); }
+/* From the back: the cards of the others, the turn ring, their pictures, the number */
+.turn-marker, .way { z-index: 1; }
+.seat__avatar { position: relative; z-index: 1; flex: none; display: block; width: var(--av); height: var(--av); }
+/* What they hold (tally.ts) · the cards stand behind the head like a crown, on a circle round its middle, and the number is on a small card in front of its edge.
+   --t is how wide a card is, and it grows with the picture */
+.tally { --t: calc(var(--av) * 0.46); position: absolute; left: 50%; bottom: calc(var(--av) / 2); }
+.tally i { position: absolute; left: calc(var(--t) / -2); top: calc(var(--t) * -0.7); width: var(--t); height: calc(var(--t) * 1.4); border-radius: calc(var(--t) * 0.14); background-color: #1B1936; background-size: 100% 100%; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 140'%3E%3Cpath fill='%23A9ACF2' d='M47 36A28 28 0 0 0 47 92ZM53 48A28 28 0 0 1 53 104Z'/%3E%3C/svg%3E"); box-shadow: 0 0 0 1px var(--tiny-rim); transform: rotate(var(--k, 0deg)) translateY(calc(var(--av) * -0.48)); transition: transform 380ms var(--spring), opacity 200ms ease; }
+.tally i.is-gone { opacity: 0; transform: rotate(var(--k, 0deg)) translateY(calc(var(--av) * -0.7)); }
+.seat__count { position: absolute; z-index: 2; right: -9px; bottom: -4px; display: grid; place-items: center; min-width: 20px; height: 26px; padding: 0 4px; border-radius: 4px; background: var(--card); box-shadow: 0 0 0 1.5px var(--card-rim); color: var(--cream); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .seats[data-rows='2'] .seat__count { height: 22px; min-width: 18px; padding: 0 3px; font-size: 12px; }
+.seat.is-swapping .tally, .seat.is-swapping .seat__count { opacity: 0; }
+.seat.is-last .seat__count { background: var(--marigold); color: #17152B; }
+.seat.is-last .tally i { background-color: var(--marigold); }
+.seat.is-catchable .seat__count { background: var(--rani); color: #fff; }
+.seat.is-catchable .tally i { background-color: var(--rani); }
 .seat__name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .seat__note { display: inline-flex; align-items: center; gap: 3px; min-height: 15px; color: var(--note); font-size: 12px; white-space: nowrap; }
 .seat__note svg { width: 12px; height: 12px; }
-.seat__fan { display: none; }
 .seat.is-turn .seat__name { font-weight: 600; }
-.seat.is-last .seat__count { background: var(--marigold); color: #17152B; }
 .seat.is-last .seat__note { color: var(--ink); }
-.seat.is-catchable .seat__count { background: var(--rani); color: #fff; }
 .seat.is-catchable .seat__note { color: var(--t-rani); font-weight: 600; }
 .seat.is-partner .seat__note { color: var(--ink); font-weight: 600; }
 .seat.is-out { opacity: 0.45; }
@@ -114,10 +123,6 @@
 .pile--draw[data-depth='3'] .card { box-shadow: 0 0 0 1.5px var(--card-rim), 0 3px 0 0.5px var(--card), 0 3px 0 2px var(--card-rim), 0 6px 0 0.5px var(--card), 0 6px 0 2px var(--card-rim), 0 16px 26px rgba(8, 6, 20, 0.32); }
 .pile__count { position: absolute; left: 0; right: 0; bottom: 9px; color: var(--cream); font-size: 13px; font-variant-numeric: tabular-nums; text-align: center; opacity: 0.75; }
 .pile--draw.is-dragged .card { opacity: 0.6; }
-/* Nothing in your hand fits · the pile lifts a little to say so */
-.pile--draw.is-needed .pile__stack { animation: needed 1.6s ease-in-out infinite; }
-@keyframes needed { 50% { transform: translateY(-7px); } }
-
 .pile--discard { cursor: pointer; transition: transform var(--dur) var(--ease); }
 .pile__card { position: absolute; inset: 0; transform: translate(var(--dx, 0px), var(--dy, 0px)) rotate(var(--tilt, 0deg)); }
 .pile__card .card { box-shadow: 0 0 0 1.5px var(--card-rim); }
@@ -125,10 +130,16 @@
 .pile--discard.is-drop-target { transform: scale(1.06); }
 .pile--discard.is-drop-target .is-top .card { box-shadow: 0 0 0 3px var(--edge-in), 0 0 0 6px var(--edge-out), 0 14px 28px rgba(8, 6, 20, 0.4); }
 
-/* The play direction · two arrows circling the piles, turned over when play reverses */
-.direction { position: absolute; left: -15%; right: -15%; top: 0; bottom: 0; color: var(--ink); opacity: 0.45; pointer-events: none; transition: transform var(--move) var(--spring); }
-.direction svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.direction.is-reversed { transform: scaleX(-1); }
+/* Which way play goes (way.ts) · a dart on the turn ring */
+.direction { position: absolute; }
+.way { position: absolute; left: 0; top: 0; color: var(--ink); pointer-events: none; }
+.way svg { position: absolute; left: 0; top: 0; transform: translate(-50%, -50%); fill: currentColor; }
+.way__on { position: absolute; left: 0; top: 0; transition: transform var(--move) var(--spring), opacity var(--dur-fast) ease; }
+.way__on.is-off { opacity: 0; }
+.way[data-colour='marigold'] .way__on { color: var(--t-marigold); }
+.way[data-colour='rani'] .way__on { color: var(--t-rani); }
+.way[data-colour='teal'] .way__on { color: var(--t-teal); }
+.way[data-colour='indigo'] .way__on { color: var(--t-indigo); }
 
 .status { flex: none; display: flex; flex-direction: column; align-items: center; gap: 3px; min-height: 48px; text-align: center; }
 .status__what { display: flex; align-items: center; gap: 8px; font-size: 18px; text-wrap: balance; animation: status-in var(--menu-in) var(--ease); }
@@ -149,17 +160,22 @@
 .toast.is-shown { opacity: 1; transform: none; transition-duration: var(--menu-in); }
 
 /* The calm "your turn was skipped" message */
-.banner { position: absolute; left: 50%; top: 50%; z-index: 5; padding: 16px 22px; border-radius: var(--r-panel); background: var(--card); box-shadow: var(--lift-shadow); color: var(--cream); font-size: 18px; font-weight: 600; white-space: nowrap; transform: translate(-50%, -50%); animation: banner-in var(--panel-in) var(--spring); transition: opacity var(--panel-out) ease; }
+/* A word about your turn takes the place of the line under the piles, so it never lies on a card */
+.status { position: relative; transition: opacity var(--dur-fast) ease; }
+.status.is-hushed { opacity: 0; }
+.banner { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 11px; color: var(--ink); font-size: 20px; font-weight: 600; letter-spacing: -0.01em; white-space: nowrap; animation: banner-in var(--panel-in) var(--spring); transition: opacity var(--panel-out) ease; }
+.banner svg { flex: none; width: 24px; height: 24px; color: var(--t-marigold); }
 .banner.is-leaving { opacity: 0; }
-@keyframes banner-in { from { opacity: 0; transform: translate(-50%, -30%) scale(0.95); } }
+@keyframes banner-in { from { opacity: 0; transform: translateX(-26px); } }
 .log { display: none; }
 
 /* ─── You ─── */
 .me { position: relative; z-index: 1; flex: none; display: flex; flex-direction: column; }
 /* The ring round you stays clear of the line above it, and a lifted card stays clear of the row */
-.me__head { position: relative; display: flex; align-items: center; min-height: 66px; padding: 10px 0 0 8px; }
+/* --tip is the room for the dart on the turn ring (way.ts), which points up from your own picture, or goes off to the right between it and your name */
+.me__head { --tip: 19px; position: relative; display: flex; align-items: center; min-height: calc(var(--tip) + 55px); padding: var(--tip) 0 0 8px; }
 .me__avatar { position: relative; flex: none; width: 36px; height: 36px; }
-.me__who { display: flex; flex-direction: column; min-width: 0; margin-left: 14px; line-height: 1.25; }
+.me__who { display: flex; flex-direction: column; min-width: 0; margin-left: 28px; line-height: 1.25; }
 .me__name { overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .me__note { color: var(--muted); font-size: 13px; white-space: nowrap; }
 .me__note.is-warn { color: var(--t-rani); font-weight: 600; }
@@ -189,6 +205,7 @@
 .hand__card.is-picked .card { box-shadow: 0 0 0 3px var(--edge-in), 0 0 0 6px var(--marigold), 0 16px 26px rgba(8, 6, 20, 0.36); }
 .hand__card.is-gift .card { box-shadow: 0 0 0 3px var(--edge-in), 0 0 0 6px var(--teal-ink), 0 16px 26px rgba(8, 6, 20, 0.36); }
 .hand__card.is-dragged { opacity: 0.25 !important; }
+.table:has(.open) .hand__card.is-dragged { opacity: 0 !important; }
 /* Cards you can't play sink into the table · a layer of the table's own colour over them, so only opacity moves */
 .hand__dim { position: absolute; inset: 0; border-radius: inherit; background: var(--table); opacity: 0; pointer-events: none; transition: opacity var(--dur) ease; }
 .hand__card.is-dim .hand__dim { opacity: 0.56; }
@@ -196,6 +213,11 @@
 :root:not([data-theme='dark']) .hand__card.is-dim .hand__dim { opacity: 0.42; }
 :root:not([data-theme='dark']) .hand.is-waiting .hand__dim { opacity: 0.26; }
 .hand__card.is-gift .hand__dim, .hand__card.is-picked .hand__dim { opacity: 0; }
+/* With a card picked · what can join it for a run or a pair stays in the light, and everything else goes into the shade */
+.hand__card.can-add .hand__dim, .hand__card.is-selected .hand__dim { opacity: 0 !important; }
+.hand__card.can-add { --lift: 14px; }
+.hand.is-adding .hand__card:not(.is-selected):not(.can-add) { --lift: 0px; }
+.hand.is-adding .hand__card:not(.is-selected):not(.can-add) .hand__dim { opacity: 0.56; }
 .hand__tag { position: absolute; left: 50%; bottom: calc(100% + 8px); padding: 4px 8px; border-radius: var(--r-small); background: var(--card); color: var(--cream); font-size: 13px; font-weight: 600; white-space: nowrap; pointer-events: none; translate: -50% 0; }
 .hand__tag:empty { display: none; }
 .hand__key { display: none; }
@@ -258,7 +280,10 @@
 .tray__face .reaction { display: block; width: 46px; height: 46px; }
 .tray__phrase .reaction { display: grid; place-items: center; width: 100%; min-height: 46px; }
 .reaction--face { display: block; border-radius: 50%; }
-.reaction--phrase { display: inline-block; padding: 8px 14px; border-radius: var(--r); background: var(--card); color: var(--cream); font-size: 15px; font-weight: 600; text-align: center; white-space: nowrap; }
+/* Said out loud · a light card with one sharp corner, towards whoever says it. In the list it's only the words on a quiet ground */
+.reaction--phrase { display: inline-block; padding: 9px 15px; border-radius: 12px 12px 12px 2px; background: #FBF6EC; color: #17152B; font-size: 16px; font-weight: 600; text-align: center; white-space: nowrap; box-shadow: 0 8px 18px rgba(8, 6, 20, 0.26); }
+.reaction-float--theirs .reaction--phrase { border-radius: 2px 12px 12px 12px; }
+.tray__phrase .reaction { background: var(--off); color: var(--ink); font-size: 15px; box-shadow: none; }
 .reaction-float { position: fixed; z-index: 19; pointer-events: none; transform: translate(-50%, -50%); }
 .reaction-float .reaction--face { width: clamp(52px, 14vw, 76px); height: clamp(52px, 14vw, 76px); filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.2)); }
 
@@ -309,7 +334,7 @@
 
 /* ─── Comfort settings ─── */
 :root[data-handed='left'] .actions, :root[data-handed='left'] .me__head { flex-direction: row-reverse; }
-:root[data-handed='left'] .me__head { padding: 10px 8px 0 0; }
+:root[data-handed='left'] .me__head { padding: var(--tip) 30px 0 0; }
 :root[data-handed='left'] .me__who { margin: 0 14px 0 0; text-align: right; }
 :root[data-text='large'] .seat { font-size: 15px; }
 :root[data-text='large'] .seat__note { font-size: 14px; }
@@ -323,14 +348,14 @@
 :root[data-text='large'] .log { font-size: 16px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .dots::after, .swap *, .pile--draw.is-needed .pile__stack, .seat.is-last .seat__avatar::before, .btn.is-reminding::after, .btn.is-urgent::after { animation: none; }
+  .dots::after, .swap *, .seat.is-last .seat__avatar::before, .btn.is-reminding::after, .btn.is-urgent::after { animation: none; }
   .btn.is-reminding::after, .btn.is-urgent::after { opacity: 0.8; }
   .hand__card.is-selected .card { transform: none; }
 }
 
 /* ─── Short phones ─── */
 @media (max-height: 700px) {
-  .me__head { min-height: 58px; padding-top: 7px; }
+  .me__head { min-height: calc(var(--tip) + 48px); }
   .hand { --air: 38px; }
   .hand__card.is-selected { --lift: 24px; }
   .pile { --card-w: var(--pile-w, 12.5vh); }
@@ -343,16 +368,17 @@
   :root[data-text='large'] .status__what { font-size: 19px; }
   :root[data-text='large'] .status__colour { font-size: 15px; }
   :root[data-text='large'] .seats[data-rows='2'] ~ .centre { gap: 11px; }
-  .seats[data-rows='2'] { --row: 66px; }
+  .seats[data-rows='2'] { --av: 31px; --row: 70px; }
   .table.is-full .seats[data-rows='2'] ~ .centre { gap: 7px; }
   .table.is-full .seats[data-rows='2'] ~ .centre .status { min-height: 38px; }
 }
 
 /* Very short phones */
 @media (max-height: 600px) and (max-width: 899px) {
+  .seats[data-rows='2'] { --av: 27px; --row: 61px; height: calc(var(--row) + 71px); }
   .centre { gap: 9px; }
   .seats[data-rows='2'] ~ .centre { gap: 7px; }
-  .me__head { min-height: 52px; padding-top: 5px; }
+  .me__head { min-height: calc(var(--tip) + 46px); }
   .hand { --air: 34px; }
 }
 
@@ -375,10 +401,10 @@
   .scene__shape--teal { bottom: calc(min(60vw, 74vh) * -0.04); width: min(60vw, 74vh); height: min(60vw, 74vh); }
   .scene__shape--indigo { bottom: -2%; width: min(46vw, 60vh); height: min(46vw, 60vh); }
 
-  .seats, .seats[data-rows='2'] { position: absolute; inset: 0; height: auto; pointer-events: none; }
-  .seat, .seats[data-rows='2'] .seat { left: var(--x); top: var(--y); width: 124px; margin-left: -62px; margin-top: -40px; font-size: clamp(14px, 0.95vw, 17px); pointer-events: auto; }
-  .seat__avatar { width: clamp(46px, min(4.6vw, 8vh), 80px); height: clamp(46px, min(4.6vw, 8vh), 80px); }
-  .seats--crowded .seat__avatar, .seats[data-rows='2'] .seat__avatar { width: clamp(40px, min(3.8vw, 6.6vh), 66px); height: clamp(40px, min(3.8vw, 6.6vh), 66px); }
+  .seats.seats.seats.seats { position: absolute; inset: 0; height: auto; pointer-events: none; }
+  .seat, .seats[data-rows='2'] .seat { --seat: max(124px, calc(var(--av) * 2.1)); left: var(--x); top: var(--y); margin-top: -40px; font-size: clamp(14px, 0.95vw, 17px); pointer-events: auto; }
+  .seats.seats.seats.seats { --av: clamp(46px, min(4.6vw, 8vh), 80px); }
+  .seats.seats.seats.seats.seats--crowded { --av: clamp(40px, min(3.8vw, 6.6vh), 66px); }
   .seat__note { font-size: 13px; }
 
   .centre { position: absolute; inset: 0; gap: clamp(20px, 2.8vh, 34px); padding-top: var(--under, min(15vh, 200px)); }
@@ -403,7 +429,7 @@
   .log__list li:first-child { color: var(--ink); }
 
   .me { grid-column: 1; grid-row: 3; }
-  .me__head { min-height: 78px; padding-top: 14px; }
+  .me__head { --tip: 24px; min-height: calc(var(--tip) + 62px); }
   .me__avatar { width: 42px; height: 42px; }
   .me__name { font-size: 17px; }
   .me__note { font-size: 14px; }
@@ -420,6 +446,18 @@
   .hand__key { display: block; position: absolute; left: 1px; top: -23px; min-width: 19px; padding: 0 5px; border-radius: 5px; background: var(--card); color: var(--cream); font-size: 12px; font-weight: 600; line-height: 19px; text-align: center; }
   .hand__key:empty, .hand__card.is-gift .hand__key, .hand__card.is-picked .hand__key { display: none; }
   .hand__card.is-selected .hand__key { top: -28px; }
+  .hand__card.can-add { --lift: 16px; }
+  /* A low window (fitPiles) */
+  .arena.is-low .seat, .arena.is-low .seats[data-rows='2'] .seat { margin-top: -20px; padding-top: 0; }
+  .arena.is-beside .seat__who { margin-bottom: 0; }
+  .arena.is-beside .seat { width: calc(var(--av) * 2 + 110px); height: auto; padding-bottom: 6px; margin-left: calc(var(--av) / -2); align-items: flex-start; }
+  .arena.is-beside .seat__name, .arena.is-beside .seat__note { position: absolute; left: calc(var(--av) * 1.8 + 12px); top: 5px; max-width: 100px; }
+  .arena.is-beside .seat .seat__name, .arena.is-beside .seat .seat__note { margin: 0 calc(var(--av) * -0.5); }
+  .arena.is-beside .seat__note { top: 23px; }
+  .arena.is-beside .seat:last-child:not(:first-child) { margin-left: calc(var(--av) * -1.5 - 110px); align-items: flex-end; }
+  .arena.is-beside .seat:last-child:not(:first-child) .seat__name, .arena.is-beside .seat:last-child:not(:first-child) .seat__note { left: auto; right: calc(var(--av) * 1.8 + 12px); }
+  .arena.is-low .centre { gap: 10px; }
+  .arena.is-low .status { flex-direction: row; align-items: baseline; gap: 14px; min-height: 28px; }
   .tray__faces { grid-template-columns: repeat(6, 52px); }
   .tray__face .reaction { width: 52px; height: 52px; }
 }

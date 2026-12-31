@@ -1,3 +1,4 @@
+import { SKIP } from './icons'
 import type { Colour } from '../engine/cards'
 import { backHTML } from './cards'
 import { el, aboveTable, reducedMotion } from './dom'
@@ -161,13 +162,15 @@ export function dimSeat(target: HTMLElement | null): void {
   setTimeout(() => target.classList.remove('is-skipped'), 1400)
 }
 
-// A calm message across the middle of the table · used when your own turn is skipped
-export function banner(host: HTMLElement, text: string): void {
-  host.querySelector('.banner')?.remove()
-  const message = el(`<div class="banner" role="status">${text}</div>`)
-  host.append(message)
-  setTimeout(() => message.classList.add('is-leaving'), 1500)
-  setTimeout(() => message.remove(), 1500 + TIME.panelOut)
+// A calm message where the turn is told, for as long as it takes to read · used when your own turn is skipped
+export function banner(status: HTMLElement, text: string): void {
+  const place = status.parentElement!, box = status.getBoundingClientRect(), top = box.top - place.getBoundingClientRect().top
+  place.querySelector('.banner')?.remove()
+  const message = el(`<div class="banner" role="status" style="top: ${top.toFixed(1)}px; height: ${box.height.toFixed(1)}px">${SKIP}<span>${text}</span></div>`)
+  place.append(message)
+  status.classList.add('is-hushed')
+  setTimeout(() => { message.classList.add('is-leaving'); if (place.querySelector('.banner') === message) status.classList.remove('is-hushed') }, 1700)
+  setTimeout(() => message.remove(), 1700 + TIME.panelOut)
 }
 
 // Sheets slide back down before they go · anything waiting on the answer doesn't wait for this
